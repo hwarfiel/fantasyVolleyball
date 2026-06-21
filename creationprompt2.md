@@ -19,3 +19,6 @@ Auth - Login with Email and password
 6. Player Bios
 
 
+## Dev Setup Instructions to Include
+1. Provide 
+
