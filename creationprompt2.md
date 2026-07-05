@@ -18,7 +18,14 @@ Auth - Login with Email and password (I want to explore login with google option
 - The League Admin can set the scoring structure when they create the league and can edit it before the start date of the league.However, ,once the league starts the scoring structure is locked.
 
 - Similar to fantasy football each player receives points based on there stats and contributions to the match and reduced point deductions/penalties for errors such and missed serves and reception errors
-
+- Points formula:
+  - Kill = 2 pts
+  - Block = 3 pts
+  - Ace = 4 pts
+  - Dig = 1 pt
+  - Error = -1 pt
+    Weekly leaderboard per league
+    
 The other scoring structure is a a 'set' based structure. The Rosters stats contribute to 5 separate categories. Whoever has the greater stats in the categories wins the match.
 - Kills
 - Aces 
@@ -74,3 +81,14 @@ The other scoring structure is a a 'set' based structure. The Rosters stats cont
 ## Privacy policy and Terms of Service
 - Create a Privacy Policy that discloses how the user information is used
 - Create a Terms of Service that makes sure Fantasy Volleyball is not liable for anything that happens on this platform including gambling, and communication on the platform.
+
+## Dev Setup Instructions to Include
+Provide a `README.md` with:
+1. Backend setup: `python -m venv`, install requirements, set `.env` vars (`DATABASE_URL`, `SECRET_KEY`), run migrations, seed DB, start with `uvicorn`
+2. Frontend setup: `npm install`, configure `API_BASE_URL` in `.env`, run with `expo start`
+3. A sample `.env.example` for both frontend and backend
+4. This app is to hosted on Railway so give me the instructions for how to set it up on railway.
+
+
+## Other Notes
+- I may have missed a few features to make the app fully functional so fiull in those gaps if you spot them.
