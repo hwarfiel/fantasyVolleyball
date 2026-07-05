@@ -25,6 +25,7 @@ The other scoring structure is a a 'set' based structure. The Rosters stats cont
 ### Leagues
 - Create League
     - Creator is the League Admin
+    - Public or Private (sey by Admin during creation)
 - Join League
 - Have Weekly Matches in League
 - League Leader board
