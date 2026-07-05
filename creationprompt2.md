@@ -1,3 +1,6 @@
+#Fantasy Volleyball Creation Prompt
+
+
 ## Professional Leagues you can play with
 - Major League Volleyball
 - NCAA Division I Men's Volleyball
@@ -16,7 +19,7 @@ The other scoring structure is a a 'set' based structure. The Rosters stats cont
 - Blocks
 
 ## Core Features
--
+
 ### Authentication
 - Create an Account using email and password
 - Sign in using that email and password
@@ -25,8 +28,11 @@ The other scoring structure is a a 'set' based structure. The Rosters stats cont
 ### Leagues
 - Create League
     - Creator is the League Admin
+    - Creator can name the league
     - Public or Private (sey by Admin during creation)
 - Join League
+    - If private through invite or passcode
+    - Every roster on the league has a name the roster manager can set.
 - Have Weekly Matches in League
 - League Leader board
 - League Tournament towards end of season
@@ -35,6 +41,7 @@ The other scoring structure is a a 'set' based structure. The Rosters stats cont
     - League Admins can set the order of the draft or randomize it
     - Use Snake Draft structure
     - If user has not selected a player after two minutes it auto drafts and move onto the next person.
+- Trade players with other players in your current league.
     
 ### Roster Page
 - Shows your current roster and the points they have contributed to each rosters
@@ -45,13 +52,15 @@ The other scoring structure is a a 'set' based structure. The Rosters stats cont
 - 1 Libero
 - 4 Reverse players (reverse players can be any position, but they do not contribute to the rosters scoring).
 
-- Roster positions are locked at the end of Monday.
+- Roster positions are locked before the start of games that week. Roster positions can be switched up till the time that athlete plays in a real game, then they cannot be changed till the following week.
 - People in league can trade players and add/drop available players that haven't already been added to another roster in the league.
 
 ### Live Game Stats
 - Create a home dashboard that shows the live stats of current matches, the results of finished matches, and upcoming matches.
 
+### Special Developer Features
+- I Want a special Developer account that allows me to see advanced statistics and modify anything in the app. I want a dashbaords where I can see how many users the app has. How many leagues are active. Who is the most drafted player etc. 
+
 ## Privacy policy and Terms of Service
 - Create a Privacy Policy that discloses how the user information is used
 - Create a Terms of Service that makes sure Fantasy Volleyball is not liable for anything that happens on this platform including gambling, and communication on the platform.
-- 
