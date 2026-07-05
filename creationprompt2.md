@@ -1,5 +1,13 @@
-#Fantasy Volleyball Creation Prompt
+# Fantasy Volleyball
 
+## Project Overview
+You are building Fantasy volleyball, a fantasy volleyball mobile app for competitive fans. Users draft real volleyball players, set lineups, compete in weekly leagues, and track live stats. Think like sleeper and ESPN fantasy football, but instead its volleyball.
+
+## Tech Stack
+Front End - React Native
+Backend - FastAPI
+Database - SQLITE
+Auth - Login with Email and password (I want to explore login with google options in the future)
 
 ## Professional Leagues you can play with
 - Major League Volleyball
@@ -59,7 +67,9 @@ The other scoring structure is a a 'set' based structure. The Rosters stats cont
 - Create a home dashboard that shows the live stats of current matches, the results of finished matches, and upcoming matches.
 
 ### Special Developer Features
-- I Want a special Developer account that allows me to see advanced statistics and modify anything in the app. I want a dashbaords where I can see how many users the app has. How many leagues are active. Who is the most drafted player etc. 
+- I Want a special Developer account that allows me to see advanced statistics and modify anything in the app.
+- I want a dashbaords where I can see how many users the app has, How many leagues are active. Who is the most drafted player etc.
+- Dashboard to see all users and there info (besides there passwords). This is for administrative purposes.
 
 ## Privacy policy and Terms of Service
 - Create a Privacy Policy that discloses how the user information is used
