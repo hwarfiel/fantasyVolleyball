@@ -78,6 +78,9 @@ The other scoring structure is a a 'set' based structure. The Rosters stats cont
 - I want a dashbaords where I can see how many users the app has, How many leagues are active. Who is the most drafted player etc.
 - Dashboard to see all users and there info (besides there passwords). This is for administrative purposes.
 
+### Testing
+- Create a series of tests to make sure everything works properly, adn with every update to the app we can test both back a frontend.
+
 ## Privacy policy and Terms of Service
 - Create a Privacy Policy that discloses how the user information is used
 - Create a Terms of Service that makes sure Fantasy Volleyball is not liable for anything that happens on this platform including gambling, and communication on the platform.
