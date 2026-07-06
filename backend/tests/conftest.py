@@ -1,6 +1,12 @@
 """Pytest fixtures: isolated in-memory DB + TestClient."""
 from __future__ import annotations
 
+import os
+
+# Disable first-boot bootstrap during tests: it runs against the real engine's
+# SessionLocal (not the overridden test DB) and would seed a stray db file.
+os.environ["AUTO_SEED"] = "false"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine

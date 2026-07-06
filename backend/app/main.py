@@ -7,17 +7,30 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 
+import logging
+
 from .config import get_settings
-from .database import init_db
+from .database import SessionLocal, init_db
 from .legal import PRIVACY_POLICY, TERMS_OF_SERVICE
 from .routers import admin, auth, draft, leagues, matches, players, rosters, trades
 
 settings = get_settings()
+logger = logging.getLogger("fantasy_volleyball")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    if settings.auto_seed:
+        from .bootstrap import bootstrap
+
+        db = SessionLocal()
+        try:
+            bootstrap(db)
+        except Exception:  # never let seeding crash startup
+            logger.exception("Bootstrap failed; continuing without seed data")
+        finally:
+            db.close()
     yield
 
 

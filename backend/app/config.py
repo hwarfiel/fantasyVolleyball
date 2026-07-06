@@ -15,7 +15,9 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     cors_origins: str = "*"
     developer_email: str = "haydenwarfield19@gmail.com"
+    developer_password: str = ""  # if set, first-boot bootstrap creates the dev account
     stats_provider: str = "seed"
+    auto_seed: bool = True  # seed players/matches (+ dev account) on first boot
 
     @property
     def cors_origin_list(self) -> list[str]:
