@@ -1,0 +1,106 @@
+"""Developer/admin dashboard and manual stat ingestion.
+
+The developer account (email == DEVELOPER_EMAIL) can:
+  - see platform-wide metrics (users, leagues, most-drafted player)
+  - list all users (never passwords)
+  - manually enter/override box scores  <-- the production-reliable stats path
+  - trigger a provider sync (seed/NCAA)
+"""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from .. import ingest, models, schemas
+from ..database import get_db
+from ..deps import require_developer
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get("/stats", response_model=schemas.AdminStatsOut)
+def platform_stats(_: models.User = Depends(require_developer), db: Session = Depends(get_db)):
+    total_users = db.scalar(select(func.count()).select_from(models.User))
+    total_leagues = db.scalar(select(func.count()).select_from(models.League))
+    active_leagues = db.scalar(
+        select(func.count()).select_from(models.League).where(models.League.status == models.STATUS_ACTIVE)
+    )
+    total_teams = db.scalar(select(func.count()).select_from(models.Team))
+    total_players = db.scalar(select(func.count()).select_from(models.Player))
+
+    most_drafted_rows = db.execute(
+        select(models.DraftPick.player_id, func.count().label("n"))
+        .group_by(models.DraftPick.player_id)
+        .order_by(func.count().desc())
+        .limit(10)
+    ).all()
+    most_drafted = []
+    for player_id, n in most_drafted_rows:
+        player = db.get(models.Player, player_id)
+        most_drafted.append({"player_id": player_id, "name": player.name if player else "?", "times_drafted": n})
+
+    return schemas.AdminStatsOut(
+        total_users=total_users,
+        total_leagues=total_leagues,
+        active_leagues=active_leagues,
+        total_teams=total_teams,
+        total_players=total_players,
+        most_drafted=most_drafted,
+    )
+
+
+@router.get("/users", response_model=list[schemas.UserOut])
+def list_users(_: models.User = Depends(require_developer), db: Session = Depends(get_db)):
+    return db.scalars(select(models.User).order_by(models.User.created_at.desc())).all()
+
+
+@router.post("/sync")
+def trigger_sync(season_year: int = 2026, _: models.User = Depends(require_developer), db: Session = Depends(get_db)):
+    """Pull players + matches from the configured provider into the DB."""
+    return ingest.sync_all(db, season_year)
+
+
+@router.post("/box-score")
+def upload_box_score(
+    payload: schemas.AdminBoxScoreUpload,
+    _: models.User = Depends(require_developer),
+    db: Session = Depends(get_db),
+):
+    """Manually enter/override a match's box score — the reliable ingestion path.
+
+    This is what makes the app independent of any third-party feed: an operator
+    can key in (or CSV-import via a script that calls this) real box scores.
+    """
+    match = db.get(models.RealMatch, payload.match_id)
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    if payload.status:
+        match.status = payload.status
+    if payload.home_sets is not None:
+        match.home_sets = payload.home_sets
+    if payload.away_sets is not None:
+        match.away_sets = payload.away_sets
+
+    for entry in payload.entries:
+        player = db.get(models.Player, entry.player_id)
+        if not player:
+            raise HTTPException(status_code=400, detail=f"Player {entry.player_id} not found")
+        stat = db.scalar(
+            select(models.PlayerGameStat).where(
+                models.PlayerGameStat.match_id == match.id,
+                models.PlayerGameStat.player_id == entry.player_id,
+            )
+        )
+        if stat is None:
+            stat = models.PlayerGameStat(match_id=match.id, player_id=entry.player_id)
+            db.add(stat)
+        stat.kills = entry.kills
+        stat.blocks = entry.blocks
+        stat.aces = entry.aces
+        stat.digs = entry.digs
+        stat.assists = entry.assists
+        stat.errors = entry.errors
+
+    db.commit()
+    return {"message": "Box score saved", "match_id": match.id, "entries": len(payload.entries)}

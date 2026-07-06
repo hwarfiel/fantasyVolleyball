@@ -216,3 +216,24 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---- Fantasy Volleyball additions ----
+# Backend
+backend/.venv/
+backend/*.db
+backend/fantasy_volleyball.db
+.env
+*.env
+!.env.example
+
+# Frontend / Expo / Node
+frontend/node_modules/
+node_modules/
+frontend/.expo/
+frontend/dist/
+frontend/dist-*/
+frontend/web-build/
+*.log
+npm-debug.*
+yarn-error.*
+.expo/
