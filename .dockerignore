@@ -1,0 +1,12 @@
+# Keep the build context small and force fresh installs/builds in the image.
+.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.db
+**/.expo
+**/dist
+**/web-build
+**/app/static
+**/*.log
+**/.env

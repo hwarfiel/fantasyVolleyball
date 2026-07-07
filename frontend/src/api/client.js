@@ -1,11 +1,15 @@
 import axios from "axios";
 import Constants from "expo-constants";
+import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+// On web the app is served by the backend itself, so "" = same-origin API calls
+// (no CORS, no hardcoded domain). Native builds and local web dev can override
+// via EXPO_PUBLIC_API_BASE_URL (e.g. http://localhost:8000).
 const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL ||
   Constants.expoConfig?.extra?.apiBaseUrl ||
-  "http://localhost:8000";
+  (Platform.OS === "web" ? "" : "http://localhost:8000");
 
 export const api = axios.create({ baseURL: API_BASE_URL, timeout: 15000 });
 

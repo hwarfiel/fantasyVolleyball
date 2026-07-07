@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 
 import logging
 
@@ -73,3 +75,11 @@ app.include_router(rosters.router)
 app.include_router(draft.router)
 app.include_router(trades.router)
 app.include_router(admin.router)
+
+
+# Serve the built Expo web frontend (populated by the Docker build at app/static).
+# Mounted last so it only handles paths the API routers above don't claim.
+# Guarded so backend-only local dev (no build present) still starts.
+FRONTEND_DIR = Path(__file__).resolve().parent / "static"
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

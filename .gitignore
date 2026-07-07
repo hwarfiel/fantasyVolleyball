@@ -222,6 +222,7 @@ __marimo__/
 backend/.venv/
 backend/*.db
 backend/fantasy_volleyball.db
+backend/app/static/
 .env
 *.env
 !.env.example
