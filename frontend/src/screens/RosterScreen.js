@@ -1,9 +1,28 @@
 import React, { useCallback, useState } from "react";
-import { Alert, FlatList, Pressable, Text, View } from "react-native";
+import { Alert, FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { Button, Card, Loading, PositionBadge, T } from "../components/ui";
+import {
+  Avatar,
+  Button,
+  Callout,
+  Card,
+  Chip,
+  Divider,
+  Icon,
+  Loading,
+  PositionBadge,
+  ProgressBar,
+  SectionHeader,
+  T,
+  Tag,
+} from "../components/ui";
 import { RosterAPI, apiError } from "../api/client";
-import { colors, spacing } from "../theme";
+import { colors, spacing, radius, positionLabel } from "../theme";
+
+const ROSTER_MAX = 13; // 4 PIN / 2 MB / 2 S / 1 L / 4 reserve
+const STARTER_NEED = { PIN: 4, MB: 2, S: 2, L: 1 };
+const GROUP_ORDER = ["PIN", "MB", "S", "L"];
+const FA_FILTERS = [["ALL", "All"], ["PIN", "Pins"], ["MB", "Middles"], ["S", "Setters"], ["L", "Liberos"]];
 
 export default function RosterScreen({ route, navigation }) {
   const { leagueId } = route.params;
@@ -11,6 +30,7 @@ export default function RosterScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState("roster"); // roster | freeagents
   const [freeAgents, setFreeAgents] = useState([]);
+  const [faFilter, setFaFilter] = useState("ALL");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -44,8 +64,8 @@ export default function RosterScreen({ route, navigation }) {
     finally { setBusy(false); }
   }
 
-  async function drop(playerId) {
-    Alert.alert("Drop player?", "They'll return to free agents.", [
+  function drop(playerId, name) {
+    Alert.alert("Drop player?", `${name} will return to free agents.`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Drop",
@@ -60,74 +80,155 @@ export default function RosterScreen({ route, navigation }) {
     ]);
   }
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading label="Loading roster…" />;
 
   const totalPoints = roster.reduce((s, r) => s + (r.season_points || 0), 0);
 
+  // --- Free agents ---
   if (mode === "freeagents") {
+    const list = freeAgents.filter((p) => faFilter === "ALL" || p.position === faFilter);
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <FlatList
-          data={freeAgents}
+          data={list}
           keyExtractor={(p) => String(p.id)}
           contentContainerStyle={{ padding: spacing.lg }}
           ListHeaderComponent={
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.md }}>
-              <T.H1>Free Agents</T.H1>
-              <Button title="Done" variant="ghost" onPress={() => setMode("roster")} style={{ paddingVertical: 8 }} />
-            </View>
-          }
-          renderItem={({ item }) => (
-            <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.card, borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.border }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: "700" }}>{item.name}</Text>
-                <Text style={{ color: colors.textMuted, fontSize: 12 }}>{item.real_team}</Text>
+            <>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.md }}>
+                <T.H1>Add Players</T.H1>
+                <Button title="Done" variant="ghost" size="sm" fullWidth={false} onPress={() => setMode("roster")} />
               </View>
-              <PositionBadge position={item.position} />
-              <Pressable disabled={busy} onPress={() => add(item.id)} style={{ marginLeft: spacing.md }}>
-                <Text style={{ color: colors.green, fontWeight: "800" }}>+ ADD</Text>
-              </Pressable>
-            </View>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}>
+                {FA_FILTERS.map(([key, label]) => (
+                  <Chip key={key} label={label} active={faFilter === key} onPress={() => setFaFilter(key)} color={key === "ALL" ? colors.primary : colors[key]} />
+                ))}
+              </View>
+            </>
+          }
+          ListEmptyComponent={<T.Muted>No free agents match this filter.</T.Muted>}
+          renderItem={({ item }) => (
+            <PlayerRow
+              player={item}
+              right={
+                <Pressable disabled={busy} onPress={() => add(item.id)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <Icon name="add-circle" size={22} color={colors.green} />
+                  <Text style={{ color: colors.green, fontWeight: "800", fontSize: 13 }}>Add</Text>
+                </Pressable>
+              }
+            />
           )}
         />
       </View>
     );
   }
 
+  // --- Roster ---
+  const counts = roster.reduce((m, r) => { m[r.player.position] = (m[r.player.position] || 0) + 1; return m; }, {});
+  const missing = GROUP_ORDER
+    .map((pos) => ({ pos, short: (STARTER_NEED[pos] || 0) - (counts[pos] || 0) }))
+    .filter((x) => x.short > 0);
+  const canStart = missing.length === 0;
+  const grouped = GROUP_ORDER
+    .map((pos) => ({ pos, items: roster.filter((r) => r.player.position === pos) }))
+    .filter((g) => g.items.length > 0);
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <FlatList
-        data={roster}
-        keyExtractor={(r) => String(r.player.id)}
-        contentContainerStyle={{ padding: spacing.lg }}
-        ListHeaderComponent={
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing.lg }}>
+      {/* Hero: numbers are the star */}
+      <Card variant="elevated">
+        <T.Overline>Season Total</T.Overline>
+        <Text style={{ color: colors.primary, fontSize: 44, fontWeight: "900", letterSpacing: -1, fontVariant: ["tabular-nums"], marginVertical: 2 }}>
+          {totalPoints.toFixed(1)}
+        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xs }}>
+          <T.Muted>{roster.length} of {ROSTER_MAX} roster spots filled</T.Muted>
+        </View>
+        <ProgressBar value={roster.length} max={ROSTER_MAX} style={{ marginTop: spacing.sm }} />
+      </Card>
+
+      {/* Loss-aversion nudge — you literally can't score without a full lineup */}
+      {!canStart ? (
+        <Callout
+          tone="warn"
+          title="You can't field a full starting lineup"
+          action={<Button title="Add Players" icon="add" size="sm" onPress={loadFreeAgents} />}
+        >
+          {`Still need ${missing.map((m) => `${m.short} ${positionLabel[m.pos].toLowerCase()}${m.short > 1 ? "s" : ""}`).join(", ")}. Empty starter slots score zero.`}
+        </Callout>
+      ) : null}
+
+      {/* Actions — hero flips to whatever unblocks the user */}
+      <View style={{ flexDirection: "row", gap: spacing.sm, marginBottom: spacing.lg }}>
+        {canStart ? (
           <>
-            <Card>
-              <T.Muted>Season Total</T.Muted>
-              <Text style={{ color: colors.primary, fontSize: 34, fontWeight: "900" }}>{totalPoints.toFixed(1)}</Text>
-              <T.Muted>{roster.length} players rostered</T.Muted>
-            </Card>
-            <View style={{ flexDirection: "row", marginBottom: spacing.md }}>
-              <Button title="+ Add Players" onPress={loadFreeAgents} style={{ flex: 1, marginRight: spacing.sm }} />
-              <Button title="Set Lineup" variant="secondary" onPress={() => navigation.navigate("Lineup", { leagueId })} style={{ flex: 1 }} />
-            </View>
+            <Button title="Set Lineup" icon="clipboard-outline" onPress={() => navigation.navigate("Lineup", { leagueId })} style={{ flex: 1 }} />
+            <Button title="Add" icon="add" variant="secondary" onPress={loadFreeAgents} style={{ flex: 1 }} />
           </>
-        }
-        ListEmptyComponent={<T.Muted>No players yet. Draft or add free agents.</T.Muted>}
-        renderItem={({ item }) => (
-          <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.card, borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.border }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.text, fontWeight: "700" }}>{item.player.name}</Text>
-              <Text style={{ color: colors.textMuted, fontSize: 12 }}>{item.player.real_team}</Text>
-            </View>
-            <PositionBadge position={item.player.position} />
-            <Text style={{ color: colors.text, fontWeight: "800", width: 60, textAlign: "right" }}>{(item.season_points || 0).toFixed(1)}</Text>
-            <Pressable disabled={busy} onPress={() => drop(item.player.id)} style={{ marginLeft: spacing.md }}>
-              <Text style={{ color: colors.red, fontWeight: "700" }}>✕</Text>
-            </Pressable>
-          </View>
+        ) : (
+          <>
+            <Button title="Add Players" icon="add" onPress={loadFreeAgents} style={{ flex: 1 }} />
+            <Button title="Lineup" icon="clipboard-outline" variant="secondary" onPress={() => navigation.navigate("Lineup", { leagueId })} style={{ flex: 1 }} />
+          </>
         )}
-      />
+      </View>
+
+      {roster.length === 0 ? (
+        <Card style={{ alignItems: "center", paddingVertical: spacing.xl }}>
+          <Icon name="people-outline" size={30} color={colors.textDim} />
+          <T.Muted style={{ marginTop: spacing.sm, textAlign: "center" }}>No players yet. Draft or add free agents to build your squad.</T.Muted>
+        </Card>
+      ) : (
+        grouped.map((g) => (
+          <View key={g.pos} style={{ marginBottom: spacing.md }}>
+            <SectionHeader title={`${positionLabel[g.pos]}s · ${g.items.length}`} />
+            {g.items.map((item) => (
+              <PlayerRow
+                key={item.player.id}
+                player={item.player}
+                points={item.season_points}
+                right={
+                  <Pressable disabled={busy} onPress={() => drop(item.player.id, item.player.name)} hitSlop={8} style={{ paddingLeft: spacing.sm }}>
+                    <Icon name="close-circle-outline" size={22} color={colors.textDim} />
+                  </Pressable>
+                }
+              />
+            ))}
+          </View>
+        ))
+      )}
+      <View style={{ height: spacing.xl }} />
+    </ScrollView>
+  );
+}
+
+function PlayerRow({ player, points, right }) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.md,
+        backgroundColor: colors.card,
+        borderRadius: radius.md,
+        padding: spacing.md,
+        marginBottom: spacing.sm,
+        borderWidth: 1,
+        borderColor: colors.border,
+      }}
+    >
+      <Avatar name={player.name} size={40} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: colors.text, fontWeight: "700", fontSize: 15 }} numberOfLines={1}>{player.name}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{player.real_team}</Text>
+      </View>
+      <PositionBadge position={player.position} />
+      {points != null ? (
+        <Text style={{ color: colors.text, fontWeight: "800", fontSize: 15, width: 52, textAlign: "right", fontVariant: ["tabular-nums"] }}>
+          {(points || 0).toFixed(1)}
+        </Text>
+      ) : null}
+      {right}
     </View>
   );
 }

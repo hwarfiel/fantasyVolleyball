@@ -1,0 +1,9 @@
+<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fantasy Volleyball mark">
+  <!-- Tile-less ember mark for inline / small use. Recolor via the stroke. -->
+  <g stroke="#FF5C35" stroke-width="7" stroke-linecap="round" fill="none">
+    <circle cx="50" cy="50" r="40"/>
+    <path d="M50 10 Q 60 42 78 72"/>
+    <path d="M78 72 Q 50 56 22 72"/>
+    <path d="M22 72 Q 40 42 50 10"/>
+  </g>
+</svg>

@@ -3,8 +3,9 @@ import { StatusBar } from "expo-status-bar";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { Loading } from "./src/components/ui";
@@ -29,7 +30,7 @@ const navTheme = {
   colors: {
     ...DefaultTheme.colors,
     background: colors.bg,
-    card: colors.card,
+    card: colors.nav,
     text: colors.text,
     border: colors.border,
     primary: colors.primary,
@@ -37,10 +38,13 @@ const navTheme = {
   },
 };
 
+// Flat, modern navigator chrome (no drop shadow line under headers).
 const screenOptions = {
-  headerStyle: { backgroundColor: colors.card },
+  headerStyle: { backgroundColor: colors.nav },
   headerTintColor: colors.text,
-  headerTitleStyle: { fontWeight: "700" },
+  headerTitleStyle: { fontWeight: "800", fontSize: 17, letterSpacing: -0.3 },
+  headerShadowVisible: false,
+  headerBackTitleVisible: false,
   contentStyle: { backgroundColor: colors.bg },
 };
 
@@ -49,21 +53,33 @@ const RootStack = createNativeStackNavigator();
 const AuthStack = createNativeStackNavigator();
 const LeaguesStack = createNativeStackNavigator();
 
-function TabIcon({ label, focused }) {
-  return <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>{label}</Text>;
-}
-
 function LeaguesNavigator() {
   return (
     <LeaguesStack.Navigator screenOptions={screenOptions}>
-      <LeaguesStack.Screen name="LeaguesList" component={LeaguesScreen} options={{ title: "Leagues" }} />
+      <LeaguesStack.Screen name="LeaguesList" component={LeaguesScreen} options={{ headerShown: false }} />
       <LeaguesStack.Screen name="CreateLeague" component={CreateLeagueScreen} options={{ title: "New League" }} />
       <LeaguesStack.Screen name="LeagueDetail" component={LeagueDetailScreen} options={{ title: "League" }} />
-      <LeaguesStack.Screen name="Draft" component={DraftScreen} options={{ title: "Draft" }} />
+      <LeaguesStack.Screen name="Draft" component={DraftScreen} options={{ title: "Draft Room" }} />
       <LeaguesStack.Screen name="Roster" component={RosterScreen} options={{ title: "Roster" }} />
       <LeaguesStack.Screen name="Lineup" component={LineupScreen} options={{ title: "Lineup" }} />
       <LeaguesStack.Screen name="Standings" component={StandingsScreen} options={{ title: "Standings" }} />
     </LeaguesStack.Navigator>
+  );
+}
+
+function HomeNavigator() {
+  return (
+    <RootStack.Navigator screenOptions={screenOptions}>
+      <RootStack.Screen name="Scores" component={HomeScreen} options={{ headerShown: false }} />
+    </RootStack.Navigator>
+  );
+}
+
+function ProfileNavigator() {
+  return (
+    <RootStack.Navigator screenOptions={screenOptions}>
+      <RootStack.Screen name="ProfileMain" component={ProfileScreen} options={{ headerShown: false }} />
+    </RootStack.Navigator>
   );
 }
 
@@ -72,30 +88,47 @@ function MainTabs() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
+        tabBarStyle: {
+          backgroundColor: colors.nav,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          paddingTop: 6,
+        },
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarInactiveTintColor: colors.textDim,
+        tabBarLabelStyle: { fontSize: 11, fontWeight: "700" },
       }}
     >
-      <Tab.Screen name="Home" options={{ tabBarIcon: ({ focused }) => <TabIcon label="🏐" focused={focused} />, headerShown: false }}>
-        {() => (
-          <RootStack.Navigator screenOptions={screenOptions}>
-            <RootStack.Screen name="Scores" component={HomeScreen} />
-          </RootStack.Navigator>
-        )}
-      </Tab.Screen>
+      <Tab.Screen
+        name="Home"
+        component={HomeNavigator}
+        options={{
+          title: "Scores",
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="volleyball" size={size ?? 24} color={color} />
+          ),
+        }}
+      />
       <Tab.Screen
         name="LeaguesTab"
         component={LeaguesNavigator}
-        options={{ title: "Leagues", tabBarIcon: ({ focused }) => <TabIcon label="🏆" focused={focused} /> }}
+        options={{
+          title: "Leagues",
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons name={focused ? "trophy" : "trophy-outline"} size={size ?? 24} color={color} />
+          ),
+        }}
       />
-      <Tab.Screen name="Profile" options={{ tabBarIcon: ({ focused }) => <TabIcon label="👤" focused={focused} /> }}>
-        {() => (
-          <RootStack.Navigator screenOptions={screenOptions}>
-            <RootStack.Screen name="ProfileMain" component={ProfileScreen} options={{ title: "Profile" }} />
-          </RootStack.Navigator>
-        )}
-      </Tab.Screen>
+      <Tab.Screen
+        name="Profile"
+        component={ProfileNavigator}
+        options={{
+          title: "Profile",
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons name={focused ? "person" : "person-outline"} size={size ?? 24} color={color} />
+          ),
+        }}
+      />
     </Tab.Navigator>
   );
 }
@@ -104,7 +137,7 @@ function AuthNavigator() {
   return (
     <AuthStack.Navigator screenOptions={screenOptions}>
       <AuthStack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-      <AuthStack.Screen name="Signup" component={SignupScreen} options={{ title: "Sign Up" }} />
+      <AuthStack.Screen name="Signup" component={SignupScreen} options={{ headerShown: false }} />
       <AuthStack.Screen name="Reset" component={ResetScreen} options={{ title: "Reset Password" }} />
     </AuthStack.Navigator>
   );

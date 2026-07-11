@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { ScrollView, Text } from "react-native";
-import { Button, Field, T } from "../components/ui";
+import { ScrollView, View } from "react-native";
+import { Button, Callout, Card, Field, T } from "../components/ui";
 import { AuthAPI, apiError } from "../api/client";
 import { colors, spacing } from "../theme";
 
@@ -31,16 +31,27 @@ export default function ResetScreen({ navigation }) {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: spacing.xl, backgroundColor: colors.bg }}>
-      <T.H1 style={{ marginBottom: spacing.lg }}>Reset Password</T.H1>
-      <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-      <Button title="Request Reset" onPress={request} loading={loading} />
-      <T.Muted style={{ marginVertical: spacing.lg }}>Enter the token you received and a new password.</T.Muted>
-      <Field label="Reset Token" value={token} onChangeText={setToken} autoCapitalize="none" />
-      <Field label="New Password" value={newPassword} onChangeText={setNewPassword} secureTextEntry />
-      <Button title="Set New Password" onPress={confirm} loading={loading} />
-      {msg ? <Text style={{ color: colors.green, marginTop: spacing.md }}>{msg}</Text> : null}
-      {error ? <Text style={{ color: colors.red, marginTop: spacing.md }}>{error}</Text> : null}
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing.lg }}>
+      <T.Muted style={{ marginBottom: spacing.lg }}>
+        We'll send a reset token to your email. Enter it below with a new password.
+      </T.Muted>
+
+      <Card>
+        <T.Overline style={{ marginBottom: spacing.sm }}>Step 1 · Request token</T.Overline>
+        <Field label="Email" icon="mail-outline" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="you@example.com" />
+        <Button title="Request Reset" icon="send" onPress={request} loading={loading} />
+      </Card>
+
+      <Card>
+        <T.Overline style={{ marginBottom: spacing.sm }}>Step 2 · Set new password</T.Overline>
+        <Field label="Reset Token" icon="key-outline" value={token} onChangeText={setToken} autoCapitalize="none" placeholder="Paste your token" />
+        <Field label="New Password" icon="lock-closed-outline" value={newPassword} onChangeText={setNewPassword} secureTextEntry placeholder="At least 8 characters" />
+        <Button title="Set New Password" icon="checkmark" onPress={confirm} loading={loading} />
+      </Card>
+
+      {msg ? <Callout tone="success">{msg}</Callout> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
+      <View style={{ height: spacing.xl }} />
     </ScrollView>
   );
 }

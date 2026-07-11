@@ -1,0 +1,519 @@
+<title>Fantasy Volleyball — Brand Guide</title>
+<style>
+  /* ---------------------------------------------------------------------
+     Fantasy Volleyball — Brand Guide ("Night Court")
+     Deliberate single-world dark identity: the guide is the brand.
+     Native type stack (a brand decision), executed with heavy weights,
+     tight tracking, and tabular numerals for the scoreboard feel.
+  --------------------------------------------------------------------- */
+  :root {
+    --bg: #0A0E17;
+    --bg-deep: #070A11;
+    --nav: #0E1420;
+    --card: #131A28;
+    --card-alt: #1A2233;
+    --card-hi: #232E42;
+    --line: #26324A;
+    --line-soft: #18202F;
+    --text: #EEF2FB;
+    --muted: #9DA9C0;
+    --dim: #63708A;
+
+    --ember: #FF5C35;
+    --ember-hi: #FF8A4D;
+    --ember-lo: #EE4A1A;
+    --ink-on-ember: #0A0E17;
+
+    --cyan: #22CFE0;
+    --violet: #A78BFA;
+    --gold: #F7B84B;
+    --green: #27D67F;
+    --red: #FB4E5A;
+
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --wrap: 1120px;
+    --radius: 20px;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+  /* Ambient court glow */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(60% 40% at 78% -5%, rgba(255,92,53,0.16), transparent 60%),
+      radial-gradient(50% 40% at 0% 8%, rgba(34,207,224,0.07), transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  a { color: var(--ember); text-decoration: none; }
+  h1, h2, h3 { margin: 0; text-wrap: balance; letter-spacing: -0.02em; }
+
+  /* --- Top bar --- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--nav) 82%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .topbar .row { display: flex; align-items: center; gap: 14px; height: 62px; }
+  .brand-mini { display: flex; align-items: center; gap: 11px; font-weight: 800; letter-spacing: -0.03em; font-size: 17px; }
+  .brand-mini .name .v { color: var(--ember); }
+  .navlinks { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+  .navlinks a {
+    color: var(--muted); font-size: 13px; font-weight: 700; padding: 7px 12px;
+    border-radius: 999px; transition: color .15s, background .15s;
+  }
+  .navlinks a:hover { color: var(--text); background: var(--card-alt); }
+  @media (max-width: 720px) { .navlinks { display: none; } }
+
+  /* --- Tile mark --- */
+  .tile {
+    display: grid; place-items: center; border-radius: 30%;
+    background: linear-gradient(135deg, var(--ember-hi), var(--ember) 55%, var(--ember-lo));
+    box-shadow: 0 6px 20px rgba(255,92,53,0.35);
+  }
+  .seams { fill: none; stroke: var(--ink-on-ember); stroke-linecap: round; }
+
+  /* --- Hero --- */
+  .hero { padding: 76px 0 60px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding: 52px 0 40px; } .hero .mark-col { order: -1; } }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 9px;
+    text-transform: uppercase; letter-spacing: 0.16em; font-size: 11.5px; font-weight: 800; color: var(--muted);
+  }
+  .eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--ember); border-radius: 2px; }
+  .hero h1 { font-size: clamp(44px, 8vw, 84px); font-weight: 900; line-height: 0.94; margin: 18px 0 0; }
+  .hero h1 .v { color: var(--ember); }
+  .hero .tag { font-size: clamp(17px, 2.4vw, 21px); color: var(--muted); font-weight: 600; margin-top: 20px; max-width: 34ch; }
+  .hero .thesis {
+    margin-top: 26px; padding-left: 16px; border-left: 2px solid var(--ember);
+    font-size: 15px; color: var(--text); max-width: 40ch;
+  }
+  .hero .thesis b { color: var(--ember); }
+  .mark-col { display: grid; place-items: center; }
+  .mark-stage { position: relative; width: min(320px, 78vw); aspect-ratio: 1; display: grid; place-items: center; }
+  .mark-stage .glow { position: absolute; inset: 8%; border-radius: 32%; background: radial-gradient(circle, rgba(255,92,53,0.30), transparent 70%); filter: blur(24px); }
+  .mark-stage .tile { width: 100%; height: 100%; }
+
+  .hero-seam { stroke-dasharray: 300; stroke-dashoffset: 300; animation: draw 1.4s .2s cubic-bezier(.4,0,.2,1) forwards; }
+  .hero-ring { stroke-dasharray: 760; stroke-dashoffset: 760; animation: draw 1.5s cubic-bezier(.4,0,.2,1) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  /* --- Scoreboard strip --- */
+  .board {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+    background: var(--line-soft); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+  }
+  @media (max-width: 640px) { .board { grid-template-columns: repeat(2, 1fr); } }
+  .board .cell { background: var(--card); padding: 20px 18px; }
+  .board .num { font-size: 30px; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .board .num.e { color: var(--ember); }
+  .board .lab { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 800; margin-top: 4px; }
+
+  /* --- Sections --- */
+  section { padding: 62px 0 8px; scroll-margin-top: 74px; }
+  .sec-head { margin-bottom: 30px; }
+  .sec-head h2 { font-size: clamp(26px, 4vw, 36px); font-weight: 800; margin-top: 10px; }
+  .sec-head p { color: var(--muted); margin: 12px 0 0; max-width: 60ch; font-size: 15px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
+  }
+  .grid { display: grid; gap: 16px; }
+
+  /* --- Principles --- */
+  .principles { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .principles .card { display: flex; flex-direction: column; gap: 8px; }
+  .principles .k { font-size: 13px; font-weight: 800; color: var(--ember); font-variant-numeric: tabular-nums; }
+  .principles h3 { font-size: 17px; font-weight: 800; }
+  .principles p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+  /* --- Logo showcase --- */
+  .logos { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .logo-cell { display: grid; gap: 14px; }
+  .logo-stage { background: var(--bg-deep); border: 1px solid var(--line); border-radius: 16px; min-height: 150px; display: grid; place-items: center; padding: 22px; }
+  .logo-stage.inv { background: linear-gradient(135deg, #182235, #0d1320); }
+  .logo-cap { font-size: 12.5px; color: var(--muted); }
+  .logo-cap b { color: var(--text); font-weight: 700; }
+  .wordmark { font-weight: 900; letter-spacing: -0.04em; font-size: 30px; }
+  .wordmark .v { color: var(--ember); }
+  .clearspace { outline: 1px dashed var(--dim); outline-offset: 10px; }
+
+  /* --- Swatches --- */
+  .ramp { height: 56px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(90deg, #070A11, #0A0E17, #0E1420, #131A28, #1A2233, #232E42); margin-bottom: 8px; }
+  .ramp-labels { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--dim); flex-wrap: wrap; gap: 6px; }
+  .swatches { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .sw { text-align: left; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); cursor: pointer; font: inherit; color: inherit; padding: 0; display: block; transition: transform .12s, border-color .12s; }
+  .sw:hover { transform: translateY(-2px); border-color: var(--card-hi); }
+  .sw:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+  .sw .chip { height: 74px; }
+  .sw .meta { padding: 10px 12px 12px; }
+  .sw .nm { font-size: 13px; font-weight: 800; }
+  .sw .hx { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .sw .ro { font-size: 11px; color: var(--dim); margin-top: 4px; }
+
+  .positions { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .pos { border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; align-items: center; gap: 12px; background: var(--card); }
+  .pos .dot { width: 30px; height: 30px; border-radius: 9px; flex: none; }
+  .pos .nm { font-weight: 800; font-size: 15px; }
+  .pos .sub { font-size: 12px; color: var(--muted); }
+
+  /* --- Type specimen --- */
+  .specimen .row { display: grid; grid-template-columns: 92px 1fr; gap: 20px; align-items: baseline; padding: 16px 0; border-top: 1px solid var(--line-soft); }
+  .specimen .row:first-child { border-top: 0; }
+  .specimen .spec { font-family: var(--mono); font-size: 11px; color: var(--dim); line-height: 1.6; padding-top: 6px; }
+  .t-display { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; }
+  .t-h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .t-h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+  .t-title { font-size: 17px; font-weight: 700; }
+  .t-body { font-size: 15px; font-weight: 500; color: var(--text); }
+  .t-over { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .t-stat { font-size: 40px; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--ember); }
+
+  /* --- Component specimens --- */
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn { font: inherit; font-weight: 800; font-size: 14px; border-radius: 14px; padding: 13px 18px; border: 1px solid transparent; cursor: pointer; letter-spacing: 0.01em; display: inline-flex; align-items: center; gap: 8px; transition: transform .12s, filter .12s, background .12s; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--ember); color: var(--ink-on-ember); box-shadow: 0 6px 18px rgba(255,92,53,0.4); }
+  .btn-primary:hover { filter: brightness(1.05); }
+  .btn-secondary { background: var(--card-hi); color: var(--text); border-color: var(--line); }
+  .btn-ghost { background: transparent; color: var(--text); border-color: var(--line); }
+  .btn-danger { background: rgba(251,78,90,0.14); color: var(--red); }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tg { font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; border: 1px solid; }
+  .callout { display: flex; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid; align-items: flex-start; }
+  .callout .ic { font-size: 18px; line-height: 1.2; }
+  .callout .ti { font-weight: 800; font-size: 14px; }
+  .callout .bd { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  /* --- Playbook --- */
+  .play { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .play .card { display: flex; flex-direction: column; gap: 9px; }
+  .play .p-name { font-size: 15.5px; font-weight: 800; }
+  .play .p-use { font-size: 13.5px; color: var(--muted); }
+  .play .p-where { margin-top: auto; font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--cyan); }
+
+  /* --- Voice --- */
+  .voice { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 640px) { .voice { grid-template-columns: 1fr; } }
+  .voice .card h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; }
+  .voice .do h3 { color: var(--green); }
+  .voice .dont h3 { color: var(--red); }
+  .voice ul { margin: 0; padding-left: 18px; display: grid; gap: 9px; }
+  .voice li { font-size: 14px; color: var(--muted); }
+  .voice li b { color: var(--text); font-weight: 600; }
+
+  footer { padding: 60px 0 48px; color: var(--dim); font-size: 13px; border-top: 1px solid var(--line-soft); margin-top: 48px; }
+  footer .mono { font-family: var(--mono); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+    background: var(--ember); color: var(--ink-on-ember); font-weight: 800; font-size: 13px;
+    padding: 11px 18px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50;
+    box-shadow: 0 8px 24px rgba(255,92,53,0.4);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+    .hero-seam, .hero-ring { stroke-dashoffset: 0; }
+  }
+</style>
+
+<div class="topbar">
+  <div class="wrap row">
+    <span class="brand-mini">
+      <span class="tile" style="width:30px;height:30px" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 100 100"><g class="seams" stroke-width="7"><circle cx="50" cy="50" r="40"/><path d="M50 10 Q 60 42 78 72"/><path d="M78 72 Q 50 56 22 72"/><path d="M22 72 Q 40 42 50 10"/></g></svg>
+      </span>
+      <span class="name">Fantasy<span class="v"> Volleyball</span></span>
+    </span>
+    <nav class="navlinks">
+      <a href="#logo">Logo</a>
+      <a href="#color">Color</a>
+      <a href="#type">Type</a>
+      <a href="#motion">Motion</a>
+      <a href="#playbook">Playbook</a>
+      <a href="#voice">Voice</a>
+    </nav>
+  </div>
+</div>
+
+<main class="wrap">
+  <!-- HERO -->
+  <div class="hero">
+    <div>
+      <span class="eyebrow">Brand Guide · Night Court v1.0</span>
+      <h1>Fantasy<br><span class="v">Volleyball</span></h1>
+      <p class="tag">Draft real players, set weekly lineups, dominate the net.</p>
+      <p class="thesis"><b>Dark court, bright spike.</b> A focused, near-black interface where a single warm accent pulls the eye to the one action that matters.</p>
+    </div>
+    <div class="mark-col">
+      <div class="mark-stage">
+        <div class="glow" aria-hidden="true"></div>
+        <div class="tile" role="img" aria-label="Fantasy Volleyball logomark">
+          <svg width="62%" height="62%" viewBox="0 0 100 100">
+            <g class="seams" stroke-width="6.5">
+              <circle class="hero-ring" cx="50" cy="50" r="40"/>
+              <path class="hero-seam" d="M50 10 Q 60 42 78 72"/>
+              <path class="hero-seam" d="M78 72 Q 50 56 22 72"/>
+              <path class="hero-seam" d="M22 72 Q 40 42 50 10"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCOREBOARD -->
+  <div class="board" aria-label="Brand system at a glance">
+    <div class="cell"><div class="num e">1</div><div class="lab">Hero action / screen</div></div>
+    <div class="cell"><div class="num">4<span style="font-size:18px">pt</span></div><div class="lab">Spacing grid</div></div>
+    <div class="cell"><div class="num e">11</div><div class="lab">UX principles</div></div>
+    <div class="cell"><div class="num">AA</div><div class="lab">Contrast target</div></div>
+  </div>
+
+  <!-- PRINCIPLES -->
+  <section id="principles">
+    <div class="sec-head">
+      <span class="eyebrow">Foundation</span>
+      <h2>Five principles</h2>
+      <p>Every screen, component, and word traces back to these. When a decision is unclear, the principles break the tie.</p>
+    </div>
+    <div class="grid principles">
+      <div class="card"><span class="k">01</span><h3>One hero per screen</h3><p>A single primary action, isolated so the eye can't miss it. Everything else steps back.</p></div>
+      <div class="card"><span class="k">02</span><h3>Numbers are the star</h3><p>Scores, points, ranks and timers are large, tabular, and unmissable. It's a stats game.</p></div>
+      <div class="card"><span class="k">03</span><h3>Confident darkspace</h3><p>Generous room to breathe. Nothing fights for attention; restraint is the brand.</p></div>
+      <div class="card"><span class="k">04</span><h3>Feedback on everything</h3><p>Every tap responds. Motion carries meaning — never decoration.</p></div>
+      <div class="card"><span class="k">05</span><h3>Recognition over recall</h3><p>Position colors, avatars, and status pills let users scan, not read.</p></div>
+    </div>
+  </section>
+
+  <!-- LOGO -->
+  <section id="logo">
+    <div class="sec-head">
+      <span class="eyebrow">Identity</span>
+      <h2>The mark</h2>
+      <p>A volleyball drawn as a ring plus three panel seams — geometric, minimal, recognizable at any size. It sits on a rounded "court tile" in ember, with a near-black ball: our dark-on-bright signature.</p>
+    </div>
+    <div class="grid logos">
+      <div class="logo-cell">
+        <div class="logo-stage">
+          <span class="tile clearspace" style="width:96px;height:96px" aria-hidden="true">
+            <svg width="60" height="60" viewBox="0 0 100 100"><g class="seams" stroke-width="6.5"><circle cx="50" cy="50" r="40"/><path d="M50 10 Q 60 42 78 72"/><path d="M78 72 Q 50 56 22 72"/><path d="M22 72 Q 40 42 50 10"/></g></svg>
+          </span>
+        </div>
+        <div class="logo-cap"><b>Logomark</b> · with clear space (½ tile height)</div>
+      </div>
+      <div class="logo-cell">
+        <div class="logo-stage inv">
+          <span style="display:grid;place-items:center">
+            <svg width="70" height="70" viewBox="0 0 100 100"><g fill="none" stroke="#FF5C35" stroke-width="7" stroke-linecap="round"><circle cx="50" cy="50" r="40"/><path d="M50 10 Q 60 42 78 72"/><path d="M78 72 Q 50 56 22 72"/><path d="M22 72 Q 40 42 50 10"/></g></svg>
+          </span>
+        </div>
+        <div class="logo-cap"><b>Tile-less mark</b> · inline / tight spaces, recolored</div>
+      </div>
+      <div class="logo-cell">
+        <div class="logo-stage"><span class="wordmark">Fantasy<span class="v"> Volleyball</span></span></div>
+        <div class="logo-cap"><b>Wordmark</b> · two-tone, tracking −0.04em</div>
+      </div>
+      <div class="logo-cell">
+        <div class="logo-stage">
+          <span style="display:flex;align-items:center;gap:14px">
+            <span class="tile" style="width:52px;height:52px" aria-hidden="true">
+              <svg width="33" height="33" viewBox="0 0 100 100"><g class="seams" stroke-width="7"><circle cx="50" cy="50" r="40"/><path d="M50 10 Q 60 42 78 72"/><path d="M78 72 Q 50 56 22 72"/><path d="M22 72 Q 40 42 50 10"/></g></svg>
+            </span>
+            <span class="wordmark" style="font-size:24px">Fantasy<span class="v"> Volleyball</span></span>
+          </span>
+        </div>
+        <div class="logo-cap"><b>Lockup</b> · the primary full logo</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLOR -->
+  <section id="color">
+    <div class="sec-head">
+      <span class="eyebrow">Color</span>
+      <h2>90% ink, one spike</h2>
+      <p>Blue-biased ink neutrals do the work; a single ember accent is spent only where it counts. A considered secondary system handles positions and state — never a random rainbow. <span style="color:var(--dim)">Tap any swatch to copy its hex.</span></p>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="t-over" style="margin-bottom:12px">Ink ramp · surfaces &amp; text</div>
+      <div class="ramp"></div>
+      <div class="ramp-labels">
+        <span>#070A11 deep</span><span>#0A0E17 bg</span><span>#0E1420 nav</span><span>#131A28 card</span><span>#1A2233 alt</span><span>#232E42 hi</span>
+      </div>
+    </div>
+
+    <div class="grid swatches">
+      <button class="sw" data-hex="#FF5C35"><span class="chip" style="background:linear-gradient(135deg,#FF8A4D,#FF5C35 55%,#EE4A1A)"></span><span class="meta"><span class="nm">Ember</span><span class="hx">#FF5C35</span><span class="ro">Primary · the one accent</span></span></button>
+      <button class="sw" data-hex="#0A0E17"><span class="chip" style="background:#0A0E17;border-bottom:1px solid var(--line)"></span><span class="meta"><span class="nm">Ink on Ember</span><span class="hx">#0A0E17</span><span class="ro">Text on the accent</span></span></button>
+      <button class="sw" data-hex="#22CFE0"><span class="chip" style="background:#22CFE0"></span><span class="meta"><span class="nm">Court Cyan</span><span class="hx">#22CFE0</span><span class="ro">Info · links · middles</span></span></button>
+      <button class="sw" data-hex="#A78BFA"><span class="chip" style="background:#A78BFA"></span><span class="meta"><span class="nm">Violet</span><span class="hx">#A78BFA</span><span class="ro">Setters · variety</span></span></button>
+      <button class="sw" data-hex="#F7B84B"><span class="chip" style="background:#F7B84B"></span><span class="meta"><span class="nm">Gold</span><span class="hx">#F7B84B</span><span class="ro">Liberos · medals · warn</span></span></button>
+      <button class="sw" data-hex="#27D67F"><span class="chip" style="background:#27D67F"></span><span class="meta"><span class="nm">Green</span><span class="hx">#27D67F</span><span class="ro">Success · wins</span></span></button>
+      <button class="sw" data-hex="#FB4E5A"><span class="chip" style="background:#FB4E5A"></span><span class="meta"><span class="nm">Red</span><span class="hx">#FB4E5A</span><span class="ro">Live · loss · destructive</span></span></button>
+      <button class="sw" data-hex="#EEF2FB"><span class="chip" style="background:#EEF2FB"></span><span class="meta"><span class="nm">Text</span><span class="hx">#EEF2FB</span><span class="ro">Primary text</span></span></button>
+    </div>
+
+    <div class="t-over" style="margin:26px 0 12px">Position system · learn to scan by color</div>
+    <div class="grid positions">
+      <div class="pos"><span class="dot" style="background:#FF5C35"></span><span><span class="nm">Pin</span><br><span class="sub">Outside / opposite</span></span></div>
+      <div class="pos"><span class="dot" style="background:#22CFE0"></span><span><span class="nm">Middle</span><br><span class="sub">Middle blocker</span></span></div>
+      <div class="pos"><span class="dot" style="background:#A78BFA"></span><span><span class="nm">Setter</span><br><span class="sub">Runs the offense</span></span></div>
+      <div class="pos"><span class="dot" style="background:#F7B84B"></span><span><span class="nm">Libero</span><br><span class="sub">Back-row defense</span></span></div>
+    </div>
+  </section>
+
+  <!-- TYPE -->
+  <section id="type">
+    <div class="sec-head">
+      <span class="eyebrow">Typography</span>
+      <h2>Native stack, athletic weight</h2>
+      <p>The system font stack — instant, native, zero bundled weight. Character comes from heavy weights, tight tracking, and tabular numerals, not a novelty face.</p>
+    </div>
+    <div class="card specimen">
+      <div class="row"><div class="spec">Display<br>34 / 800 / −0.6</div><div class="t-display">Dominate the net</div></div>
+      <div class="row"><div class="spec">H1<br>27 / 800</div><div class="t-h1">You're on the clock</div></div>
+      <div class="row"><div class="spec">H2<br>20 / 800</div><div class="t-h2">Best Available</div></div>
+      <div class="row"><div class="spec">Title<br>16 / 700</div><div class="t-title">Spike Squad Showdown</div></div>
+      <div class="row"><div class="spec">Body<br>15 / 500</div><div class="t-body">Only starters score. A slot locks when that player's real match begins.</div></div>
+      <div class="row"><div class="spec">Overline<br>11 / 800 / +1.3</div><div class="t-over">Season Total</div></div>
+      <div class="row"><div class="spec">Stat<br>34 / 900 / tabular</div><div class="t-stat">248.5</div></div>
+    </div>
+  </section>
+
+  <!-- MOTION + COMPONENTS -->
+  <section id="motion">
+    <div class="sec-head">
+      <span class="eyebrow">Motion &amp; components</span>
+      <h2>What's interactive looks interactive</h2>
+      <p>Fast, physical, purposeful. Pressables spring to 0.97; the primary button radiates an ember glow; live states pulse; the draft clock reddens under pressure. Try the specimens.</p>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      <div class="card">
+        <div class="t-over" style="margin-bottom:14px">Buttons — one hero, the rest quiet</div>
+        <div class="btns">
+          <button class="btn btn-primary">Enter Draft Room</button>
+          <button class="btn btn-secondary">Add Players</button>
+          <button class="btn btn-ghost">Standings</button>
+          <button class="btn btn-danger">Log Out</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="t-over" style="margin-bottom:14px">Tags &amp; status</div>
+        <div class="tags">
+          <span class="tg" style="color:#FB4E5A;border-color:#FB4E5A66;background:#FB4E5A14">● Live</span>
+          <span class="tg" style="color:#22CFE0;border-color:#22CFE066;background:#22CFE014">Upcoming</span>
+          <span class="tg" style="color:#9DA9C0;border-color:#9DA9C044;background:#9DA9C012">Final</span>
+          <span class="tg" style="color:#0A0E17;border-color:transparent;background:#FF5C35">You</span>
+          <span class="tg" style="color:#F7B84B;border-color:#F7B84B44;background:#F7B84B14">🔒 Locked</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="t-over" style="margin-bottom:14px">Callout — the nudge system</div>
+        <div class="callout" style="border-color:#F7B84B40;background:rgba(247,184,75,0.13)">
+          <span class="ic">⚠️</span>
+          <span><span class="ti">2 open slots still empty</span><span class="bd">That's points left on the table.</span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAYBOOK -->
+  <section id="playbook">
+    <div class="sec-head">
+      <span class="eyebrow">The thesis</span>
+      <h2>The conversion playbook</h2>
+      <p>Design choices are deliberate nudges. Each principle earns its place by moving a real user toward a real action — never persuasion for its own sake.</p>
+    </div>
+    <div class="grid play">
+      <div class="card"><span class="p-name">Von Restorff — isolation</span><span class="p-use">Exactly one filled ember CTA per screen; everything else is tonal or ghost, so the intended action is unmissable.</span><span class="p-where">Every screen</span></div>
+      <div class="card"><span class="p-name">Goal-gradient &amp; Zeigarnik</span><span class="p-use">Progress bars and "7 of 9 set" copy make an unfinished task itch to be completed.</span><span class="p-where">Roster · Lineup · Signup</span></div>
+      <div class="card"><span class="p-name">Loss aversion</span><span class="p-use">"Empty slots score zero." We frame inaction as a loss, which motivates harder than a gain.</span><span class="p-where">Roster · Lineup</span></div>
+      <div class="card"><span class="p-name">Scarcity &amp; urgency</span><span class="p-use">The draft clock reddens under 20 seconds; "3 spots left" appears before a draft fills.</span><span class="p-where">Draft · League Detail</span></div>
+      <div class="card"><span class="p-name">Endowed progress</span><span class="p-use">Signup opens on "Step 1 of 2" with the bar already partly filled — momentum from the first tap.</span><span class="p-where">Signup</span></div>
+      <div class="card"><span class="p-name">Default bias</span><span class="p-use">The simpler scoring option ships pre-selected and badged "Recommended."</span><span class="p-where">Create League</span></div>
+      <div class="card"><span class="p-name">Social proof &amp; framing</span><span class="p-use">A live-match count and a visible "Playoff Line" tell users where the action — and the cutoff — is.</span><span class="p-where">Home · Standings</span></div>
+      <div class="card"><span class="p-name">Fitts's Law</span><span class="p-use">Primary actions are full-width and live in a sticky, thumb-reachable footer.</span><span class="p-where">Create League · Lineup</span></div>
+    </div>
+  </section>
+
+  <!-- VOICE -->
+  <section id="voice">
+    <div class="sec-head">
+      <span class="eyebrow">Voice &amp; tone</span>
+      <h2>Confident teammate</h2>
+      <p>Short, active, encouraging — sport-native with a light touch. Never a corporate announcer.</p>
+    </div>
+    <div class="grid voice">
+      <div class="card do">
+        <h3>Do</h3>
+        <ul>
+          <li><b>"Enter Draft Room."</b> Active, names the outcome.</li>
+          <li><b>"Leagues are more fun full."</b> Warm, a little wink.</li>
+          <li><b>"That's points left on the table."</b> Honest stakes.</li>
+          <li><b>Title Case</b> for buttons; sentence case for helper text.</li>
+        </ul>
+      </div>
+      <div class="card dont">
+        <h3>Don't</h3>
+        <ul>
+          <li><b>"Click here to proceed."</b> Vague, passive, hollow.</li>
+          <li><b>Two primary buttons</b> fighting for the same tap.</li>
+          <li><b>White text on ember.</b> Use near-black ink.</li>
+          <li><b>Rainbow accents.</b> Ember is the star — spend it once.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>Fantasy Volleyball — <b style="color:var(--text)">Night Court</b> design system · v1.0</div>
+    <div class="mono" style="margin-top:8px">Tokens: frontend/src/theme.js · Components: frontend/src/components/ui.js · Guide: branding/BRANDING.md</div>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite">Copied</div>
+
+<script>
+  (function () {
+    var toast = document.getElementById("toast");
+    var timer;
+    function ping(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(timer);
+      timer = setTimeout(function () { toast.classList.remove("show"); }, 1400);
+    }
+    document.querySelectorAll(".sw").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var hex = el.getAttribute("data-hex");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(hex).then(function () { ping(hex + " copied"); }).catch(function () { ping(hex); });
+        } else {
+          ping(hex);
+        }
+      });
+    });
+  })();
+</script>

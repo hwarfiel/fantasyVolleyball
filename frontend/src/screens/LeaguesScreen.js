@@ -1,25 +1,59 @@
 import React, { useCallback, useState } from "react";
-import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import { FlatList, RefreshControl, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { Button, Card, Empty, Loading, T } from "../components/ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  Loading,
+  ScreenHeader,
+  Segmented,
+  T,
+  Tag,
+} from "../components/ui";
 import { LeagueAPI, apiError } from "../api/client";
-import { colors, spacing, proLeagueLabel } from "../theme";
+import { colors, spacing, proLeagueLabel, proLeagueShort } from "../theme";
+
+const PRO_COLOR = { MLV: colors.primary, NCAAW: colors.violet, NCAAM: colors.accent };
+const STATUS = {
+  setup: { label: "Setup", tone: colors.amber },
+  drafting: { label: "Drafting", tone: colors.primary },
+  active: { label: "Active", tone: colors.green },
+  in_season: { label: "In season", tone: colors.green },
+  complete: { label: "Complete", tone: colors.textMuted },
+  completed: { label: "Complete", tone: colors.textMuted },
+};
+
+function metaLine(league) {
+  return `${proLeagueShort[league.pro_league] || league.pro_league} · ${
+    league.scoring_type === "categories" ? "5-cat" : "Points"
+  } · ${league.is_public ? "Public" : "Private"}`;
+}
 
 function LeagueCard({ league, onPress }) {
+  const accent = PRO_COLOR[league.pro_league] || colors.primary;
+  const status = STATUS[league.status] || { label: league.status, tone: colors.textMuted };
   return (
-    <Pressable onPress={onPress}>
-      <Card>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <T.H2>{league.name}</T.H2>
-          <View style={{ backgroundColor: colors.cardAlt, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
-            <Text style={{ color: colors.accent, fontSize: 11, fontWeight: "700" }}>{league.status}</Text>
-          </View>
+    <Card onPress={onPress} style={{ overflow: "hidden" }}>
+      {/* Left accent rail encodes the real league at a glance (recognition) */}
+      <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: accent }} />
+      <View style={{ paddingLeft: spacing.sm }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+          <T.Title style={{ flex: 1 }} numberOfLines={1}>{league.name}</T.Title>
+          <Tag label={status.label} color={status.tone} />
         </View>
-        <T.Muted style={{ marginTop: 4 }}>
-          {proLeagueLabel[league.pro_league]} · {league.scoring_type} · {league.is_public ? "Public" : "Private"}
-        </T.Muted>
-      </Card>
-    </Pressable>
+        <T.Muted style={{ marginTop: 6 }}>{metaLine(league)}</T.Muted>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.md }}>
+          <Icon name="people-outline" size={15} color={colors.textDim} />
+          <Text style={{ color: colors.textDim, fontSize: 12.5, fontWeight: "600" }}>
+            Up to {league.max_teams} teams
+          </Text>
+          <View style={{ flex: 1 }} />
+          <Icon name="chevron-forward" size={18} color={colors.textDim} />
+        </View>
+      </View>
+    </Card>
   );
 }
 
@@ -48,29 +82,42 @@ export default function LeaguesScreen({ navigation }) {
   const list = tab === "mine" ? mine : pub;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, padding: spacing.lg }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.md }}>
-        <T.H1>Leagues</T.H1>
-        <Button title="+ New" onPress={() => navigation.navigate("CreateLeague")} style={{ paddingVertical: 8 }} />
-      </View>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScreenHeader
+        title="Leagues"
+        subtitle="Your seasons & new ones to join"
+        right={<Button title="New" icon="add" size="sm" fullWidth={false} onPress={() => navigation.navigate("CreateLeague")} />}
+      />
 
-      <View style={{ flexDirection: "row", marginBottom: spacing.md }}>
-        {[["mine", "My Leagues"], ["public", "Discover"]].map(([key, label]) => (
-          <Pressable key={key} onPress={() => setTab(key)} style={{ marginRight: spacing.lg }}>
-            <Text style={{ color: tab === key ? colors.primary : colors.textMuted, fontWeight: "700", fontSize: 15 }}>{label}</Text>
-          </Pressable>
-        ))}
+      <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.md }}>
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[["mine", `My Leagues${mine.length ? ` (${mine.length})` : ""}`], ["public", "Discover"]]}
+        />
       </View>
 
       {loading ? (
-        <Loading />
+        <Loading label="Loading leagues…" />
       ) : list.length === 0 ? (
-        <Empty text={tab === "mine" ? "You haven't joined a league yet." : "No public leagues yet."} />
+        <EmptyState
+          icon={tab === "mine" ? "trophy-outline" : "compass-outline"}
+          title={tab === "mine" ? "No leagues yet" : "No public leagues"}
+          subtitle={
+            tab === "mine"
+              ? "Start a league, invite your friends, and draft your roster. It takes about a minute."
+              : "There aren't any public leagues to join right now — why not start one?"
+          }
+          action={<Button title="Create a League" icon="add" onPress={() => navigation.navigate("CreateLeague")} />}
+        />
       ) : (
         <FlatList
           data={list}
           keyExtractor={(l) => String(l.id)}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
+          contentContainerStyle={{ padding: spacing.lg, paddingTop: 0 }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />
+          }
           renderItem={({ item }) => (
             <LeagueCard league={item} onPress={() => navigation.navigate("LeagueDetail", { leagueId: item.id, name: item.name })} />
           )}

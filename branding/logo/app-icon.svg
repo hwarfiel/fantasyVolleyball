@@ -1,0 +1,16 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fantasy Volleyball app icon">
+  <defs>
+    <linearGradient id="ember" x1="140" y1="90" x2="900" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF8A4D"/>
+      <stop offset="0.55" stop-color="#FF5C35"/>
+      <stop offset="1" stop-color="#EE4A1A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#ember)"/>
+  <g transform="translate(212,212)" stroke="#0A0E17" stroke-width="58" stroke-linecap="round" fill="none">
+    <circle cx="300" cy="300" r="240"/>
+    <path d="M300 60 Q 360 252 468 432"/>
+    <path d="M468 432 Q 300 336 132 432"/>
+    <path d="M132 432 Q 240 252 300 60"/>
+  </g>
+</svg>

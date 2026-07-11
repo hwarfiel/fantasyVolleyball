@@ -1,40 +1,75 @@
 import React, { useCallback, useState } from "react";
-import { RefreshControl, ScrollView, Text, View, Pressable } from "react-native";
+import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { Card, Loading, StatusPill, T } from "../components/ui";
+import {
+  Avatar,
+  Callout,
+  Card,
+  Divider,
+  EmptyState,
+  Icon,
+  LiveDot,
+  Loading,
+  ScreenHeader,
+  Segmented,
+  StatusPill,
+  T,
+  Tag,
+} from "../components/ui";
 import { MatchAPI, apiError } from "../api/client";
-import { colors, spacing, proLeagueLabel } from "../theme";
+import { colors, spacing, proLeagueShort } from "../theme";
 
 const LEAGUES = ["MLV", "NCAAW", "NCAAM"];
 
-function MatchRow({ m }) {
+function TeamLine({ name, sets, winner }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: spacing.sm }}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.text, fontWeight: "600" }}>{m.home_team}</Text>
-        <Text style={{ color: colors.text, fontWeight: "600" }}>{m.away_team}</Text>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+      <Avatar name={name} size={28} />
+      <Text
+        style={{ flex: 1, color: winner ? colors.text : colors.textMuted, fontWeight: winner ? "700" : "600", fontSize: 15 }}
+        numberOfLines={1}
+      >
+        {name}
+      </Text>
+      <Text style={{ color: winner ? colors.primary : colors.textMuted, fontWeight: "900", fontSize: 18, fontVariant: ["tabular-nums"], width: 22, textAlign: "center" }}>
+        {sets}
+      </Text>
+    </View>
+  );
+}
+
+function MatchRow({ m }) {
+  const decided = m.status === "final" || m.status === "live";
+  const homeWin = decided && m.home_sets > m.away_sets;
+  const awayWin = decided && m.away_sets > m.home_sets;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: spacing.md, gap: spacing.md }}>
+      <View style={{ flex: 1, gap: spacing.sm }}>
+        <TeamLine name={m.home_team} sets={m.home_sets} winner={homeWin} />
+        <TeamLine name={m.away_team} sets={m.away_sets} winner={awayWin} />
       </View>
-      <View style={{ alignItems: "center", width: 44 }}>
-        <Text style={{ color: colors.text, fontWeight: "800", fontSize: 16 }}>{m.home_sets}</Text>
-        <Text style={{ color: colors.text, fontWeight: "800", fontSize: 16 }}>{m.away_sets}</Text>
-      </View>
-      <View style={{ width: 74, alignItems: "flex-end" }}>
+      <View style={{ width: 78, alignItems: "flex-end" }}>
         <StatusPill status={m.status} />
       </View>
     </View>
   );
 }
 
-function Section({ title, matches, emptyText }) {
+function Section({ title, live, matches, emptyText }) {
   return (
     <Card>
-      <T.H2 style={{ marginBottom: spacing.sm }}>{title}</T.H2>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.xs }}>
+        {live ? <LiveDot /> : null}
+        <T.H2>{title}</T.H2>
+        <View style={{ flex: 1 }} />
+        {matches.length ? <Tag label={`${matches.length}`} color={live ? colors.red : colors.textMuted} /> : null}
+      </View>
       {matches.length === 0 ? (
-        <T.Muted>{emptyText}</T.Muted>
+        <T.Muted style={{ paddingVertical: spacing.sm }}>{emptyText}</T.Muted>
       ) : (
         matches.map((m, i) => (
           <View key={m.id}>
-            {i > 0 ? <View style={{ height: 1, backgroundColor: colors.border }} /> : null}
+            {i > 0 ? <Divider /> : null}
             <MatchRow m={m} />
           </View>
         ))
@@ -70,47 +105,61 @@ export default function HomeScreen() {
     }, [league, load])
   );
 
+  const liveCount = data?.live?.length || 0;
+
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: spacing.lg }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(league); }} tintColor={colors.primary} />}
-    >
-      <T.H1 style={{ marginBottom: spacing.md }}>Scores</T.H1>
-      <View style={{ flexDirection: "row", marginBottom: spacing.lg, flexWrap: "wrap" }}>
-        {LEAGUES.map((lg) => (
-          <Pressable
-            key={lg}
-            onPress={() => setLeague(lg)}
-            style={{
-              paddingHorizontal: spacing.md,
-              paddingVertical: spacing.sm,
-              borderRadius: 999,
-              marginRight: spacing.sm,
-              marginBottom: spacing.sm,
-              backgroundColor: league === lg ? colors.primary : colors.card,
-              borderWidth: 1,
-              borderColor: league === lg ? colors.primary : colors.border,
-            }}
-          >
-            <Text style={{ color: league === lg ? "#fff" : colors.textMuted, fontWeight: "700", fontSize: 12 }}>
-              {proLeagueLabel[lg]}
-            </Text>
-          </Pressable>
-        ))}
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScreenHeader
+        brand
+        title="Scores"
+        subtitle="Today around the net"
+        right={
+          liveCount ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.redSoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 }}>
+              <LiveDot />
+              <Text style={{ color: colors.red, fontWeight: "800", fontSize: 12 }}>{liveCount} live</Text>
+            </View>
+          ) : null
+        }
+      />
+
+      <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.md }}>
+        <Segmented
+          value={league}
+          onChange={setLeague}
+          options={LEAGUES.map((lg) => [lg, proLeagueShort[lg]])}
+        />
       </View>
 
       {loading ? (
-        <Loading />
+        <Loading label="Loading scores…" />
       ) : error ? (
-        <Card><Text style={{ color: colors.red }}>{error}</Text></Card>
+        <View style={{ padding: spacing.lg }}>
+          <Callout tone="danger" title="Couldn't load scores">{error}</Callout>
+        </View>
       ) : (
-        <>
-          <Section title="🔴 Live" matches={data.live} emptyText="No live matches right now." />
-          <Section title="Upcoming" matches={data.upcoming} emptyText="No upcoming matches." />
+        <ScrollView
+          contentContainerStyle={{ padding: spacing.lg, paddingTop: 0 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => { setRefreshing(true); load(league); }}
+              tintColor={colors.primary}
+            />
+          }
+        >
+          <Section title="Live" live matches={data.live} emptyText="No live matches right now." />
+          <Section title="Upcoming" matches={data.upcoming} emptyText="Nothing scheduled yet." />
           <Section title="Final" matches={data.finished} emptyText="No finished matches yet." />
-        </>
+          {data.live.length + data.upcoming.length + data.finished.length === 0 ? (
+            <EmptyState
+              icon="calendar-outline"
+              title="No matches this week"
+              subtitle="Pull to refresh, or check another league up top."
+            />
+          ) : null}
+        </ScrollView>
       )}
-    </ScrollView>
+    </View>
   );
 }
