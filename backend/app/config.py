@@ -6,11 +6,15 @@ from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+INSECURE_DEFAULT_SECRET = "dev-insecure-secret-change-me"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    environment: str = "development"  # "development" | "production"
     database_url: str = "sqlite:///./fantasy_volleyball.db"
-    secret_key: str = "dev-insecure-secret-change-me"
+    secret_key: str = INSECURE_DEFAULT_SECRET
     access_token_expire_minutes: int = 60 * 24 * 7  # one week
     algorithm: str = "HS256"
     cors_origins: str = "*"
@@ -19,11 +23,32 @@ class Settings(BaseSettings):
     stats_provider: str = "seed"
     auto_seed: bool = True  # seed players/matches (+ dev account) on first boot
 
+    # Rate limiting (per client IP, fixed window).
+    rate_limit_enabled: bool = True
+    auth_rate_limit: int = 10        # login / password-reset attempts ...
+    signup_rate_limit: int = 20      # ... and signups ...
+    rate_limit_window_seconds: int = 60  # ... allowed per this many seconds
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.strip().lower() in ("production", "prod")
+
+    @property
+    def secret_is_insecure(self) -> bool:
+        return not self.secret_key or self.secret_key == INSECURE_DEFAULT_SECRET
+
     @property
     def cors_origin_list(self) -> list[str]:
         if self.cors_origins.strip() == "*":
             return ["*"]
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def cors_allow_credentials(self) -> bool:
+        # The wildcard origin cannot be combined with credentials (browsers reject
+        # it, and it would be unsafe). The app authenticates via bearer tokens in
+        # the Authorization header, so credentialed cookies are not required.
+        return self.cors_origin_list != ["*"]
 
 
 @lru_cache

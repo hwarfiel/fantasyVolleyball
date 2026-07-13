@@ -4,8 +4,10 @@ import { useFocusEffect } from "@react-navigation/native";
 import {
   Avatar,
   Button,
+  Callout,
   Card,
   Divider,
+  Field,
   Icon,
   ScreenHeader,
   SectionHeader,
@@ -14,11 +16,11 @@ import {
   Tag,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
-import { AdminAPI, API_BASE_URL, apiError } from "../api/client";
+import { AdminAPI, API_BASE_URL, AuthAPI, apiError } from "../api/client";
 import { colors, spacing } from "../theme";
 
 export default function ProfileScreen() {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const [stats, setStats] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const isDev = user?.role === "developer";
@@ -76,6 +78,9 @@ export default function ProfileScreen() {
           </View>
         </Card>
 
+        {/* Account management */}
+        <AccountCard user={user} refreshUser={refreshUser} />
+
         {/* Developer dashboard */}
         {isDev ? (
           <Card>
@@ -125,6 +130,127 @@ export default function ProfileScreen() {
         </Text>
       </ScrollView>
     </View>
+  );
+}
+
+function AccountCard({ user, refreshUser }) {
+  const [name, setName] = useState(user?.display_name || "");
+  const [savingName, setSavingName] = useState(false);
+
+  const [showPw, setShowPw] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [pwError, setPwError] = useState("");
+  const [savingPw, setSavingPw] = useState(false);
+
+  const nameChanged = name.trim() && name.trim() !== user?.display_name;
+
+  async function saveName() {
+    setSavingName(true);
+    try {
+      await AuthAPI.updateProfile(name.trim());
+      await refreshUser();
+      Alert.alert("Saved", "Your display name has been updated.");
+    } catch (e) {
+      Alert.alert("Error", apiError(e));
+    } finally {
+      setSavingName(false);
+    }
+  }
+
+  async function changePassword() {
+    setPwError("");
+    if (next.length < 8) {
+      setPwError("New password must be at least 8 characters.");
+      return;
+    }
+    if (next !== confirm) {
+      setPwError("New passwords don't match.");
+      return;
+    }
+    setSavingPw(true);
+    try {
+      await AuthAPI.changePassword(current, next);
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+      setShowPw(false);
+      Alert.alert("Password updated", "Your password has been changed.");
+    } catch (e) {
+      setPwError(apiError(e, "Could not change password"));
+    } finally {
+      setSavingPw(false);
+    }
+  }
+
+  return (
+    <Card>
+      <SectionHeader title="Account" />
+      <Field
+        label="Display name"
+        icon="person-outline"
+        value={name}
+        onChangeText={setName}
+        maxLength={60}
+        placeholder="Your name"
+      />
+      <Button
+        title="Save name"
+        variant="secondary"
+        icon="checkmark"
+        onPress={saveName}
+        loading={savingName}
+        disabled={!nameChanged}
+      />
+
+      <Divider style={{ marginVertical: spacing.lg }} />
+
+      {showPw ? (
+        <View>
+          <Field
+            label="Current password"
+            icon="lock-closed-outline"
+            value={current}
+            onChangeText={setCurrent}
+            secureTextEntry
+            placeholder="••••••••"
+          />
+          <Field
+            label="New password"
+            icon="key-outline"
+            value={next}
+            onChangeText={setNext}
+            secureTextEntry
+            placeholder="At least 8 characters"
+          />
+          <Field
+            label="Confirm new password"
+            icon="key-outline"
+            value={confirm}
+            onChangeText={setConfirm}
+            secureTextEntry
+            placeholder="Re-enter new password"
+          />
+          {pwError ? <Callout tone="danger">{pwError}</Callout> : null}
+          <Button title="Update password" icon="shield-checkmark" onPress={changePassword} loading={savingPw} />
+          <Button
+            title="Cancel"
+            variant="ghost"
+            onPress={() => {
+              setShowPw(false);
+              setPwError("");
+              setCurrent("");
+              setNext("");
+              setConfirm("");
+            }}
+            style={{ marginTop: spacing.xs }}
+          />
+        </View>
+      ) : (
+        <Button title="Change Password" variant="secondary" icon="lock-closed-outline" onPress={() => setShowPw(true)} />
+      )}
+    </Card>
   );
 }
 

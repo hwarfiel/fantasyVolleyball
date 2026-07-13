@@ -40,6 +40,9 @@ export const AuthAPI = {
     api.post("/auth/signup", { email, password, display_name }),
   login: (email, password) => api.post("/auth/login-json", { email, password }),
   me: () => api.get("/auth/me"),
+  updateProfile: (display_name) => api.patch("/auth/me", { display_name }),
+  changePassword: (current_password, new_password) =>
+    api.post("/auth/change-password", { current_password, new_password }),
   requestReset: (email) => api.post("/auth/password-reset/request", { email }),
   confirmReset: (token, new_password) =>
     api.post("/auth/password-reset/confirm", { token, new_password }),
