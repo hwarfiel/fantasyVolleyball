@@ -4,7 +4,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -22,6 +22,18 @@ logger = logging.getLogger("fantasy_volleyball")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    # Fail fast in production rather than silently signing tokens with a public,
+    # well-known default secret (which would let anyone forge access tokens).
+    if settings.is_production and settings.secret_is_insecure:
+        raise RuntimeError(
+            "SECRET_KEY is unset or using the insecure default in production. "
+            "Set a strong SECRET_KEY environment variable before starting."
+        )
+    if settings.secret_is_insecure:
+        logger.warning(
+            "Running with the insecure default SECRET_KEY. Set SECRET_KEY before "
+            "deploying to production."
+        )
     init_db()
     if settings.auto_seed:
         from .bootstrap import bootstrap
@@ -46,10 +58,32 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_credentials=True,
+    allow_credentials=settings.cors_allow_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# Security headers applied to every response (including the static frontend).
+_SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+}
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for header, value in _SECURITY_HEADERS.items():
+        response.headers.setdefault(header, value)
+    # HSTS only makes sense over HTTPS; enable it in production.
+    if settings.is_production:
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+    return response
 
 
 @app.get("/health")

@@ -34,6 +34,17 @@ def db_session():
         Base.metadata.drop_all(bind=engine)
 
 
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter():
+    """Rate-limit counters are process-global; clear them between tests so one
+    test's requests don't count against another's."""
+    from app import ratelimit
+
+    ratelimit.reset()
+    yield
+    ratelimit.reset()
+
+
 @pytest.fixture()
 def client(db_session):
     _, TestingSessionLocal = db_session
