@@ -212,6 +212,11 @@ class Team(Base):
         back_populates="team", cascade="all, delete-orphan"
     )
 
+    @property
+    def owner_name(self) -> str:
+        """Display name of the user controlling this roster (for API output)."""
+        return self.owner.display_name if self.owner else ""
+
 
 class RosterPlayer(Base):
     """Ownership: a player belongs to at most one team per league."""

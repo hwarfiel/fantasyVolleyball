@@ -60,6 +60,7 @@ export const LeagueAPI = {
   publicLeagues: () => api.get("/leagues", { params: { public_only: true } }),
   get: (id) => api.get(`/leagues/${id}`),
   join: (id, payload) => api.post(`/leagues/${id}/join`, payload),
+  rename: (id, name) => api.patch(`/leagues/${id}/team`, { name }),
   standings: (id) => api.get(`/leagues/${id}/standings`),
   leaderboard: (id, week) => api.get(`/leagues/${id}/leaderboard/${week}`),
   generateSchedule: (id) => api.post(`/leagues/${id}/schedule`),

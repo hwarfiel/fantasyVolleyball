@@ -7,6 +7,7 @@ import {
   Callout,
   Card,
   Divider,
+  Field,
   Icon,
   Loading,
   ProgressBar,
@@ -27,6 +28,10 @@ export default function LeagueDetailScreen({ route, navigation }) {
   const [league, setLeague] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [joinName, setJoinName] = useState("");
+  const [joinPass, setJoinPass] = useState("");
+  const [editingName, setEditingName] = useState(false);
+  const [rosterName, setRosterName] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -52,18 +57,31 @@ export default function LeagueDetailScreen({ route, navigation }) {
   const preSeason = league.status === "setup" || league.status === "drafting";
 
   async function join() {
-    let passcode = null;
-    if (!league.is_public) {
-      passcode = await new Promise((resolve) => {
-        Alert.prompt ? Alert.prompt("Passcode", "Enter league passcode", resolve) : resolve(null);
-      });
-    }
     setBusy(true);
     try {
-      await LeagueAPI.join(leagueId, { team_name: `${user.display_name}'s Team`, passcode });
+      const team_name = joinName.trim() || `${user.display_name}'s Team`;
+      const passcode = league.is_public ? null : joinPass.trim() || null;
+      await LeagueAPI.join(leagueId, { team_name, passcode });
+      setJoinName("");
+      setJoinPass("");
       await load();
     } catch (e) {
       Alert.alert("Could not join", apiError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveRosterName() {
+    const name = rosterName.trim();
+    if (!name) return;
+    setBusy(true);
+    try {
+      await LeagueAPI.rename(leagueId, name);
+      setEditingName(false);
+      await load();
+    } catch (e) {
+      Alert.alert("Couldn't rename roster", apiError(e));
     } finally {
       setBusy(false);
     }
@@ -115,9 +133,32 @@ export default function LeagueDetailScreen({ route, navigation }) {
         </Callout>
       ) : null}
 
-      {/* Primary action — exactly one hero, chosen by context */}
+      {/* Primary action — join, and name your roster on the way in */}
       {!isMember && league.status === "setup" ? (
-        <Button title="Join This League" icon="enter-outline" onPress={join} loading={busy} size="lg" />
+        <Card>
+          <SectionHeader title="Join this league" />
+          <T.Muted style={{ marginBottom: spacing.md }}>
+            Name your roster to join. You can rename it any time before the draft starts.
+          </T.Muted>
+          <Field
+            label="Roster name"
+            icon="shield-outline"
+            value={joinName}
+            onChangeText={setJoinName}
+            maxLength={60}
+            placeholder={`${user?.display_name || "My"}'s Team`}
+          />
+          {!league.is_public ? (
+            <Field
+              label="Passcode"
+              icon="key-outline"
+              value={joinPass}
+              onChangeText={setJoinPass}
+              placeholder="Enter league passcode"
+            />
+          ) : null}
+          <Button title="Join This League" icon="enter-outline" onPress={join} loading={busy} size="lg" />
+        </Card>
       ) : null}
 
       {isMember ? (
@@ -142,6 +183,38 @@ export default function LeagueDetailScreen({ route, navigation }) {
           )}
           <View style={{ height: spacing.sm }} />
           <Button title="Standings" variant="ghost" icon="podium-outline" onPress={() => navigation.navigate("Standings", { leagueId })} />
+
+          {/* Roster name is editable only until the draft starts */}
+          {league.status === "setup" ? (
+            editingName ? (
+              <Card style={{ marginTop: spacing.md }}>
+                <SectionHeader title="Roster name" />
+                <Field
+                  label="Roster name"
+                  icon="shield-outline"
+                  value={rosterName}
+                  onChangeText={setRosterName}
+                  maxLength={60}
+                  placeholder="Your roster name"
+                />
+                <Button title="Save Name" icon="checkmark" onPress={saveRosterName} loading={busy} disabled={!rosterName.trim()} />
+                <Button title="Cancel" variant="ghost" onPress={() => setEditingName(false)} style={{ marginTop: spacing.xs }} />
+              </Card>
+            ) : (
+              <>
+                <View style={{ height: spacing.sm }} />
+                <Button
+                  title="Edit Roster Name"
+                  variant="ghost"
+                  icon="create-outline"
+                  onPress={() => {
+                    setRosterName(myTeam.name);
+                    setEditingName(true);
+                  }}
+                />
+              </>
+            )
+          ) : null}
         </>
       ) : null}
 
@@ -169,7 +242,17 @@ export default function LeagueDetailScreen({ route, navigation }) {
               {i > 0 ? <Divider /> : null}
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md }}>
                 <Avatar name={t.name} size={38} />
-                <Text style={{ color: colors.text, fontWeight: "700", flex: 1 }} numberOfLines={1}>{t.name}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontWeight: "700" }} numberOfLines={1}>{t.name}</Text>
+                  {t.owner_name ? (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 }}>
+                      <Icon name="person-outline" size={11} color={colors.textDim} />
+                      <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "600" }} numberOfLines={1}>
+                        {t.owner_name}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
                 {admin ? <Tag label="Admin" color={colors.gold} /> : null}
                 {you ? <Tag label="You" color={colors.primary} solid /> : null}
               </View>
