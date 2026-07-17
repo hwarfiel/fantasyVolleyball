@@ -9,9 +9,10 @@ WORKDIR /frontend
 COPY frontend/package.json ./
 RUN npm install
 
-# Build the web bundle -> /frontend/dist
+# Build the web bundle -> /frontend/dist, then add favicon + PWA head tags
+# and manifest that Expo's metro web export doesn't emit on its own.
 COPY frontend/ ./
-RUN npx expo export --platform web --output-dir dist
+RUN npx expo export --platform web --output-dir dist && node scripts/postexport-web.js
 
 # ---- Stage 2: Python backend that also serves the built frontend ----
 FROM python:3.13-slim AS backend
