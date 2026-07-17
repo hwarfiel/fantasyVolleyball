@@ -151,6 +151,11 @@ export default function DraftScreen({ route }) {
                 Round {round} · Pick #{state.current_pick_number}
               </T.Overline>
               <T.H2 style={{ marginTop: 2 }}>{myTurn ? "You're on the clock!" : `${onClockTeam?.name || "…"} is picking`}</T.H2>
+              {!myTurn && onClockTeam?.owner_name ? (
+                <Text style={{ color: colors.textMuted, fontSize: 12.5, fontWeight: "600", marginTop: 2 }}>
+                  Managed by {onClockTeam.owner_name}
+                </Text>
+              ) : null}
               {myTurn ? (
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 }}>
                   <Icon name="hand-left" size={13} color={colors.primary} />
@@ -173,6 +178,7 @@ export default function DraftScreen({ route }) {
 
       {state.started ? (
         <>
+          <DraftBoard teams={league.teams} order={state.order} onClockId={onClock} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}>
             {FILTERS.map(([key, label]) => (
               <Chip
@@ -246,5 +252,51 @@ function SectionTitle({ count }) {
       <T.H2>Best Available</T.H2>
       <Tag label={`${count}`} color={colors.textMuted} />
     </View>
+  );
+}
+
+// Draft board: every roster in pick order, each labeled with the user who
+// controls it, highlighting whoever is currently on the clock.
+function DraftBoard({ teams, order, onClockId }) {
+  const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
+  const ordered = ((order && order.length ? order : teams.map((t) => t.id)))
+    .map((id) => byId[id])
+    .filter(Boolean);
+  if (!ordered.length) return null;
+  return (
+    <Card style={{ marginBottom: spacing.lg }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.xs }}>
+        <T.H2>Draft Board</T.H2>
+        <Tag label={`${ordered.length} teams`} color={colors.textMuted} />
+      </View>
+      {ordered.map((t, i) => {
+        const onClock = t.id === onClockId;
+        return (
+          <View
+            key={t.id}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.md,
+              paddingVertical: spacing.sm,
+              borderTopWidth: i > 0 ? 1 : 0,
+              borderTopColor: colors.borderSoft,
+            }}
+          >
+            <Text style={{ color: colors.textDim, fontWeight: "800", fontSize: 12, width: 20, textAlign: "center", fontVariant: ["tabular-nums"] }}>
+              {i + 1}
+            </Text>
+            <Avatar name={t.name} size={30} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontWeight: "700", fontSize: 14 }} numberOfLines={1}>{t.name}</Text>
+              {t.owner_name ? (
+                <Text style={{ color: colors.textMuted, fontSize: 11.5, fontWeight: "600" }} numberOfLines={1}>{t.owner_name}</Text>
+              ) : null}
+            </View>
+            {onClock ? <Tag label="On the clock" color={colors.primary} solid /> : null}
+          </View>
+        );
+      })}
+    </Card>
   );
 }
