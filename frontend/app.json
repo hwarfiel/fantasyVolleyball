@@ -4,6 +4,7 @@
     "slug": "fantasy-volleyball",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
@@ -19,11 +20,21 @@
     },
     "android": {
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0A0E17"
       }
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "name": "Fantasy Volleyball",
+      "shortName": "Fantasy VB",
+      "lang": "en",
+      "themeColor": "#FF5C35",
+      "backgroundColor": "#0A0E17",
+      "description": "Draft real volleyball players, set lineups, and compete in weekly leagues.",
+      "display": "standalone",
+      "orientation": "portrait",
+      "favicon": "./assets/favicon.png"
     },
     "extra": {
       "apiBaseUrl": ""

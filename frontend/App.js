@@ -56,7 +56,7 @@ const LeaguesStack = createNativeStackNavigator();
 function LeaguesNavigator() {
   return (
     <LeaguesStack.Navigator screenOptions={screenOptions}>
-      <LeaguesStack.Screen name="LeaguesList" component={LeaguesScreen} options={{ headerShown: false }} />
+      <LeaguesStack.Screen name="LeaguesList" component={LeaguesScreen} options={{ headerShown: false, title: "Leagues" }} />
       <LeaguesStack.Screen name="CreateLeague" component={CreateLeagueScreen} options={{ title: "New League" }} />
       <LeaguesStack.Screen name="LeagueDetail" component={LeagueDetailScreen} options={{ title: "League" }} />
       <LeaguesStack.Screen name="Draft" component={DraftScreen} options={{ title: "Draft Room" }} />
@@ -70,7 +70,7 @@ function LeaguesNavigator() {
 function HomeNavigator() {
   return (
     <RootStack.Navigator screenOptions={screenOptions}>
-      <RootStack.Screen name="Scores" component={HomeScreen} options={{ headerShown: false }} />
+      <RootStack.Screen name="Scores" component={HomeScreen} options={{ headerShown: false, title: "Scores" }} />
     </RootStack.Navigator>
   );
 }
@@ -78,7 +78,7 @@ function HomeNavigator() {
 function ProfileNavigator() {
   return (
     <RootStack.Navigator screenOptions={screenOptions}>
-      <RootStack.Screen name="ProfileMain" component={ProfileScreen} options={{ headerShown: false }} />
+      <RootStack.Screen name="ProfileMain" component={ProfileScreen} options={{ headerShown: false, title: "Profile" }} />
     </RootStack.Navigator>
   );
 }
@@ -136,8 +136,8 @@ function MainTabs() {
 function AuthNavigator() {
   return (
     <AuthStack.Navigator screenOptions={screenOptions}>
-      <AuthStack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-      <AuthStack.Screen name="Signup" component={SignupScreen} options={{ headerShown: false }} />
+      <AuthStack.Screen name="Login" component={LoginScreen} options={{ headerShown: false, title: "Log In" }} />
+      <AuthStack.Screen name="Signup" component={SignupScreen} options={{ headerShown: false, title: "Sign Up" }} />
       <AuthStack.Screen name="Reset" component={ResetScreen} options={{ title: "Reset Password" }} />
     </AuthStack.Navigator>
   );
@@ -154,7 +154,17 @@ function Root() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <NavigationContainer theme={navTheme}>
+      <NavigationContainer
+        theme={navTheme}
+        documentTitle={{
+          // Browser tab / bookmark title. Reads "Fantasy Volleyball" on the
+          // base app and "<Page> · Fantasy Volleyball" on a specific screen.
+          formatter: (options, route) => {
+            const page = options?.title ?? route?.name;
+            return page ? `${page} · Fantasy Volleyball` : "Fantasy Volleyball";
+          },
+        }}
+      >
         <StatusBar style="light" />
         <AuthProvider>
           <Root />
