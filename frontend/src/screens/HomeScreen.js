@@ -18,6 +18,7 @@ import {
 } from "../components/ui";
 import { MatchAPI, apiError } from "../api/client";
 import { colors, spacing, proLeagueShort } from "../theme";
+import { formatMatchDate, formatMatchTime } from "../utils/datetime";
 
 const LEAGUES = ["MLV", "NCAAW", "NCAAM"];
 
@@ -38,6 +39,22 @@ function TeamLine({ name, sets, winner }) {
   );
 }
 
+function MatchWhen({ iso }) {
+  const time = formatMatchTime(iso);
+  const date = formatMatchDate(iso);
+  if (!time && !date) return <StatusPill status="scheduled" />;
+  return (
+    <View style={{ alignItems: "flex-end" }}>
+      <Text style={{ color: colors.text, fontWeight: "800", fontSize: 13, fontVariant: ["tabular-nums"] }}>
+        {time}
+      </Text>
+      <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: "600", marginTop: 2 }} numberOfLines={1}>
+        {date}
+      </Text>
+    </View>
+  );
+}
+
 function MatchRow({ m }) {
   const decided = m.status === "final" || m.status === "live";
   const homeWin = decided && m.home_sets > m.away_sets;
@@ -48,8 +65,8 @@ function MatchRow({ m }) {
         <TeamLine name={m.home_team} sets={m.home_sets} winner={homeWin} />
         <TeamLine name={m.away_team} sets={m.away_sets} winner={awayWin} />
       </View>
-      <View style={{ width: 78, alignItems: "flex-end" }}>
-        <StatusPill status={m.status} />
+      <View style={{ width: 92, alignItems: "flex-end" }}>
+        {m.status === "scheduled" ? <MatchWhen iso={m.start_time} /> : <StatusPill status={m.status} />}
       </View>
     </View>
   );

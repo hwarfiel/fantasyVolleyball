@@ -158,6 +158,7 @@ class TeamOut(ORMModel):
     league_id: int
     owner_id: int
     name: str
+    owner_name: str = ""
     draft_position: int | None
 
 

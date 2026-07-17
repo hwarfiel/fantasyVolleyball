@@ -132,7 +132,8 @@ def join_league(
         if not league.passcode or payload.passcode != league.passcode:
             raise HTTPException(status_code=403, detail="Invalid passcode for private league")
 
-    team = models.Team(league_id=league_id, owner_id=user.id, name=payload.team_name)
+    team_name = payload.team_name.strip() or f"{user.display_name}'s Team"
+    team = models.Team(league_id=league_id, owner_id=user.id, name=team_name)
     db.add(team)
     db.commit()
     db.refresh(team)
@@ -146,12 +147,17 @@ def rename_team(
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
 ):
+    league = _get_league_or_404(db, league_id)
+    # Roster names are editable only before the draft starts.
+    if league.status != models.STATUS_SETUP:
+        raise HTTPException(status_code=400, detail="Roster name is locked once the draft starts")
+
     team = db.scalar(
         select(models.Team).where(models.Team.league_id == league_id, models.Team.owner_id == user.id)
     )
     if not team:
         raise HTTPException(status_code=404, detail="You have no team in this league")
-    team.name = payload.name
+    team.name = payload.name.strip() or team.name
     db.commit()
     db.refresh(team)
     return team
