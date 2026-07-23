@@ -19,9 +19,28 @@ def _get_league_or_404(db: Session, league_id: int) -> models.League:
     return league
 
 
-def _require_admin(league: models.League, user: models.User) -> None:
+def _require_commissioner(league: models.League, user: models.User) -> None:
+    """Commissioner-only powers: delete the league, reassign who runs it."""
     if league.admin_id != user.id and user.role != models.ROLE_DEVELOPER:
-        raise HTTPException(status_code=403, detail="Only the league admin can do this")
+        raise HTTPException(status_code=403, detail="Only the commissioner can do this")
+
+
+def _require_manager(db: Session, league: models.League, user: models.User) -> None:
+    """Day-to-day management: commissioner, a co-commissioner, or a developer."""
+    if not services.is_league_manager(db, league, user):
+        raise HTTPException(status_code=403, detail="Only a league commissioner can do this")
+
+
+def _member_team_or_400(db: Session, league: models.League, user_id: int) -> models.Team:
+    team = db.scalar(
+        select(models.Team).where(
+            models.Team.league_id == league.id,
+            models.Team.owner_id == user_id,
+        )
+    )
+    if not team:
+        raise HTTPException(status_code=400, detail="That user is not a member of this league")
+    return team
 
 
 @router.post("", response_model=schemas.LeagueDetailOut, status_code=201)
@@ -88,7 +107,7 @@ def update_league(
     user: models.User = Depends(get_current_user),
 ):
     league = _get_league_or_404(db, league_id)
-    _require_admin(league, user)
+    _require_manager(db, league, user)
     # Scoring is locked once the league starts.
     scoring_locked = league.status in (models.STATUS_ACTIVE, models.STATUS_COMPLETED)
 
@@ -103,6 +122,84 @@ def update_league(
     if scoring_in is not None:
         for f, v in scoring_in.items():
             setattr(league.scoring, f, v)
+    db.commit()
+    db.refresh(league)
+    return league
+
+
+@router.delete("/{league_id}", status_code=204)
+def delete_league(
+    league_id: int,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """Permanently delete a league and everything in it.
+
+    Allowed for the commissioner or any developer. Irreversible: teams, rosters,
+    lineups, draft picks, trades, and the schedule all go with it.
+    """
+    league = _get_league_or_404(db, league_id)
+    _require_commissioner(league, user)
+    services.delete_league(db, league)
+    db.commit()
+
+
+@router.post("/{league_id}/commissioner", response_model=schemas.LeagueDetailOut)
+def transfer_commissioner(
+    league_id: int,
+    payload: schemas.CommissionerAssign,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """Hand the commissioner role to another member of the league.
+
+    Commissioner (or developer) only. The new commissioner is promoted from the
+    league's members; if they were a co-commissioner that flag is cleared, since
+    they now hold the top role outright.
+    """
+    league = _get_league_or_404(db, league_id)
+    _require_commissioner(league, user)
+    if payload.user_id == league.admin_id:
+        raise HTTPException(status_code=400, detail="That member is already the commissioner")
+    team = _member_team_or_400(db, league, payload.user_id)
+    league.admin_id = payload.user_id
+    team.is_co_commissioner = False
+    db.commit()
+    db.refresh(league)
+    return league
+
+
+@router.post("/{league_id}/co-commissioners", response_model=schemas.LeagueDetailOut)
+def add_co_commissioner(
+    league_id: int,
+    payload: schemas.CommissionerAssign,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """Grant a member co-commissioner rights (shared day-to-day management)."""
+    league = _get_league_or_404(db, league_id)
+    _require_commissioner(league, user)
+    if payload.user_id == league.admin_id:
+        raise HTTPException(status_code=400, detail="The commissioner already manages the league")
+    team = _member_team_or_400(db, league, payload.user_id)
+    team.is_co_commissioner = True
+    db.commit()
+    db.refresh(league)
+    return league
+
+
+@router.delete("/{league_id}/co-commissioners/{user_id}", response_model=schemas.LeagueDetailOut)
+def remove_co_commissioner(
+    league_id: int,
+    user_id: int,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """Revoke a member's co-commissioner rights."""
+    league = _get_league_or_404(db, league_id)
+    _require_commissioner(league, user)
+    team = _member_team_or_400(db, league, user_id)
+    team.is_co_commissioner = False
     db.commit()
     db.refresh(league)
     return league
@@ -173,7 +270,7 @@ def generate_schedule(
 ):
     """Round-robin regular season + a simple end-of-season playoff bracket."""
     league = _get_league_or_404(db, league_id)
-    _require_admin(league, user)
+    _require_manager(db, league, user)
     teams = list(league.teams)
     if len(teams) < 2:
         raise HTTPException(status_code=400, detail="Need at least 2 teams to schedule")
@@ -231,7 +328,7 @@ def list_matchups(league_id: int, week: int | None = None, db: Session = Depends
 @router.post("/{league_id}/matchups/{week}/resolve")
 def resolve_week(league_id: int, week: int, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
     league = _get_league_or_404(db, league_id)
-    _require_admin(league, user)
+    _require_manager(db, league, user)
     matchups = db.scalars(
         select(models.Matchup).where(models.Matchup.league_id == league_id, models.Matchup.week == week)
     ).all()

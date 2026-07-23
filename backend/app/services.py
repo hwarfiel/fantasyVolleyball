@@ -145,6 +145,120 @@ def compute_standings(db: Session, league: models.League) -> list[dict]:
     return result
 
 
+# ---------------------------------------------------------------------------
+# Destructive teardown (developer / league-admin tooling)
+#
+# SQLite doesn't enforce foreign keys by default, but Postgres (production)
+# does — so every helper deletes child rows before their parents. None of these
+# commit; the caller owns the transaction boundary so a single user deletion can
+# tear down several leagues/teams atomically.
+# ---------------------------------------------------------------------------
+
+_SS = {"synchronize_session": False}
+
+
+def delete_team(db: Session, team: models.Team) -> None:
+    """Remove a single fantasy team and everything that points at it.
+
+    Roster players cascade off the ORM relationship; lineups, draft picks,
+    trades, and matchups reference the team by id and must be cleared here.
+    """
+    tid = team.id
+    db.query(models.LineupSlot).filter(models.LineupSlot.team_id == tid).delete(**_SS)
+    db.query(models.DraftPick).filter(models.DraftPick.team_id == tid).delete(**_SS)
+    db.query(models.Trade).filter(
+        (models.Trade.from_team_id == tid) | (models.Trade.to_team_id == tid)
+    ).delete(**_SS)
+    db.query(models.Matchup).filter(
+        (models.Matchup.home_team_id == tid)
+        | (models.Matchup.away_team_id == tid)
+        | (models.Matchup.winner_team_id == tid)
+    ).delete(**_SS)
+    db.delete(team)  # cascades roster_players
+
+
+def delete_league(db: Session, league: models.League) -> None:
+    """Fully tear down a league: all teams, rosters, lineups, drafts, and schedule.
+
+    Bulk-deletes league-scoped child rows, then deletes the league object, whose
+    ORM cascade removes its teams (and their rosters) and scoring settings.
+    """
+    lid = league.id
+    team_ids = [t.id for t in league.teams]
+    if team_ids:
+        db.query(models.LineupSlot).filter(
+            models.LineupSlot.team_id.in_(team_ids)
+        ).delete(**_SS)
+    db.query(models.DraftPick).filter(models.DraftPick.league_id == lid).delete(**_SS)
+    db.query(models.RosterPlayer).filter(models.RosterPlayer.league_id == lid).delete(**_SS)
+    db.query(models.Trade).filter(models.Trade.league_id == lid).delete(**_SS)
+    db.query(models.Matchup).filter(models.Matchup.league_id == lid).delete(**_SS)
+    db.delete(league)  # cascades teams + scoring settings
+
+
+def is_league_manager(db: Session, league: models.League, user: models.User) -> bool:
+    """Can this user perform day-to-day league management?
+
+    True for the commissioner (``admin_id``), any co-commissioner, or a developer.
+    """
+    if user.role == models.ROLE_DEVELOPER or league.admin_id == user.id:
+        return True
+    team = db.scalar(
+        select(models.Team).where(
+            models.Team.league_id == league.id,
+            models.Team.owner_id == user.id,
+        )
+    )
+    return bool(team and team.is_co_commissioner)
+
+
+def pick_successor_commissioner(
+    league: models.League, excluding_user_id: int
+) -> models.Team | None:
+    """Choose who inherits a league when its commissioner leaves.
+
+    Prefers an existing co-commissioner (they already help run it), then falls
+    back to the longest-tenured member. Returns None if no one else remains.
+    """
+    candidates = [t for t in league.teams if t.owner_id != excluding_user_id]
+    if not candidates:
+        return None
+    candidates.sort(key=lambda t: (not t.is_co_commissioner, t.created_at))
+    return candidates[0]
+
+
+def delete_user(db: Session, user: models.User) -> None:
+    """Delete a user account and detach them from every league.
+
+    Leagues the user *ran* are handed to a successor (a co-commissioner if one
+    exists, else the longest-tenured member) so the league survives; only a
+    league with no other members is torn down. Teams the user merely joined
+    elsewhere are removed, leaving the rest of each league intact.
+    """
+    admin_leagues = db.scalars(
+        select(models.League).where(models.League.admin_id == user.id)
+    ).all()
+    for league in admin_leagues:
+        successor = pick_successor_commissioner(league, user.id)
+        if successor is None:
+            # The departing user was the only member — nothing to hand off.
+            delete_league(db, league)
+        else:
+            league.admin_id = successor.owner_id
+            successor.is_co_commissioner = False  # they're the full commissioner now
+    db.flush()
+
+    # Remaining teams: leagues the user joined, plus any they ran and handed off.
+    remaining = db.scalars(
+        select(models.Team).where(models.Team.owner_id == user.id)
+    ).all()
+    for team in remaining:
+        delete_team(db, team)
+    db.flush()
+
+    db.delete(user)
+
+
 def player_is_locked(db: Session, league: models.League, player_id: int, week: int) -> bool:
     """A player is locked once their real match for the week has started."""
     now = _naive_utcnow()

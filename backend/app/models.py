@@ -204,6 +204,9 @@ class Team(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String)
     draft_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # A co-commissioner shares day-to-day league management with the commissioner
+    # (edit settings, schedule, resolve weeks) but can't reassign who runs the league.
+    is_co_commissioner: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     league: Mapped["League"] = relationship(back_populates="teams")

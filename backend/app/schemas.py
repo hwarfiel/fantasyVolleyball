@@ -160,6 +160,7 @@ class TeamOut(ORMModel):
     name: str
     owner_name: str = ""
     draft_position: int | None
+    is_co_commissioner: bool = False
 
 
 class LeagueDetailOut(LeagueOut):
@@ -174,6 +175,11 @@ class JoinLeagueRequest(BaseModel):
 
 class TeamNameUpdate(BaseModel):
     name: str = Field(min_length=1, max_length=60)
+
+
+class CommissionerAssign(BaseModel):
+    """Target a league member (by user id) for a commissioner-role change."""
+    user_id: int
 
 
 # --- Roster / lineup ---
@@ -294,3 +300,35 @@ class AdminStatsOut(BaseModel):
     total_teams: int
     total_players: int
     most_drafted: list[dict]
+
+
+class AdminUserLeagueOut(BaseModel):
+    """One league a user belongs to, from the admin's point of view."""
+    league_id: int
+    league_name: str
+    team_id: int
+    team_name: str
+    pro_league: str
+    status: str
+    is_admin: bool  # True if the user runs (admins) this league
+
+
+class AdminUserDetailOut(UserOut):
+    team_count: int
+    admin_league_count: int  # leagues this user administers
+    leagues: list[AdminUserLeagueOut] = []
+
+
+class AdminLeagueOut(BaseModel):
+    """A league row for the developer's league-management console."""
+    id: int
+    name: str
+    pro_league: str
+    status: str
+    scoring_type: str
+    is_public: bool
+    max_teams: int
+    team_count: int
+    admin_id: int
+    admin_name: str
+    created_at: datetime
