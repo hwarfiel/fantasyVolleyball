@@ -86,6 +86,8 @@ export const AdminAPI = {
   stats: () => api.get("/admin/stats"),
   users: () => api.get("/admin/users"),
   sync: () => api.post("/admin/sync"),
+  // Replace the whole player pool with the configured provider's real rosters.
+  resync: () => api.post("/admin/resync"),
 };
 
 export { API_BASE_URL };

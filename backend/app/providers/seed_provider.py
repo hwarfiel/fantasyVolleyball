@@ -60,8 +60,14 @@ class SeedProvider(StatsProvider):
     def _rng(self, *parts: object) -> random.Random:
         return random.Random("|".join(str(p) for p in parts))
 
+    def teams_for(self, pro_league: str) -> list[str]:
+        """Real team names for a league. Subclasses (e.g. RosterProvider) can
+        override this so the schedule/box-score generation runs over their own
+        teams instead of the built-in seed set."""
+        return TEAMS.get(pro_league, [])
+
     def list_players(self, pro_league: str) -> list[PlayerDTO]:
-        teams = TEAMS.get(pro_league, [])
+        teams = self.teams_for(pro_league)
         players: list[PlayerDTO] = []
         for team in teams:
             rng = self._rng("players", pro_league, team)
@@ -81,7 +87,7 @@ class SeedProvider(StatsProvider):
         return players
 
     def list_matches(self, pro_league: str, season_year: int) -> list[MatchDTO]:
-        teams = TEAMS.get(pro_league, [])
+        teams = self.teams_for(pro_league)
         if len(teams) < 2:
             return []
         players_by_team: dict[str, list[PlayerDTO]] = {}

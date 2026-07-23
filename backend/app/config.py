@@ -20,7 +20,11 @@ class Settings(BaseSettings):
     cors_origins: str = "*"
     developer_email: str = "haydenwarfield19@gmail.com"
     developer_password: str = ""  # if set, first-boot bootstrap creates the dev account
-    stats_provider: str = "seed"
+    stats_provider: str = "roster"  # "roster" (real bundled data) | "seed" | "ncaa"
+    # Path to a roster file (CSV or JSON) supplying every athlete for the season.
+    # Empty -> the bundled app/data/real_rosters.json. This is how you feed the
+    # app your own hand-maintained roster instead of relying on scraped data.
+    roster_file: str = ""
     auto_seed: bool = True  # seed players/matches (+ dev account) on first boot
 
     # Rate limiting (per client IP, fixed window).
