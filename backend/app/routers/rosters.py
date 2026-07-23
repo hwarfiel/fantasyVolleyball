@@ -1,8 +1,6 @@
 """Roster viewing, weekly lineup setting (with per-player locking), add/drop."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -183,7 +181,18 @@ def add_drop(
 
 
 @router.get("/free-agents", response_model=list[schemas.PlayerOut])
-def free_agents(league_id: int, position: str | None = None, limit: int = 100, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
+def free_agents(
+    league_id: int,
+    position: str | None = None,
+    limit: int | None = None,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """Every undrafted player in the league's pool.
+
+    A real league pool runs well over 100 players, so this returns the full list
+    by default (the draft board needs all of them); pass ``limit`` to cap it.
+    """
     league = db.get(models.League, league_id)
     if not league:
         raise HTTPException(status_code=404, detail="League not found")
@@ -194,4 +203,7 @@ def free_agents(league_id: int, position: str | None = None, limit: int = 100, d
     )
     if position:
         stmt = stmt.where(models.Player.position == position)
-    return db.scalars(stmt.order_by(models.Player.name).limit(limit)).all()
+    stmt = stmt.order_by(models.Player.name)
+    if limit is not None:
+        stmt = stmt.limit(limit)
+    return db.scalars(stmt).all()

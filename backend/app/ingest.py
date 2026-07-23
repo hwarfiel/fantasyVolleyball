@@ -97,3 +97,38 @@ def sync_all(db: Session, season_year: int, provider: StatsProvider | None = Non
         result[f"{pro_league}_players"] = sync_players(db, pro_league, provider)
         result[f"{pro_league}_matches"] = sync_matches(db, pro_league, season_year, provider)
     return result
+
+
+def reset_and_sync_all(db: Session, season_year: int, provider: StatsProvider | None = None) -> dict[str, int]:
+    """Wipe the entire player pool (and everything derived from it) and re-sync.
+
+    Use this to swap one data source for another — e.g. replacing seeded
+    placeholder players with real rosters. Because player ids change, anything
+    that references a player must go: drafted rosters, lineups, draft picks,
+    box scores, matches, matchups, and pending trades. Leagues, teams, and users
+    survive, but every league is reset to pre-draft ``setup`` so it can re-draft
+    from the fresh pool.
+    """
+    provider = provider or get_provider()
+
+    # Delete player-dependent rows first (children before parents).
+    db.query(models.LineupSlot).delete(synchronize_session=False)
+    db.query(models.DraftPick).delete(synchronize_session=False)
+    db.query(models.RosterPlayer).delete(synchronize_session=False)
+    db.query(models.Trade).delete(synchronize_session=False)
+    db.query(models.Matchup).delete(synchronize_session=False)
+    db.query(models.PlayerGameStat).delete(synchronize_session=False)
+    db.query(models.RealMatch).delete(synchronize_session=False)
+    db.query(models.Player).delete(synchronize_session=False)
+
+    # Reset every league back to a re-draftable state.
+    for league in db.scalars(select(models.League)).all():
+        league.draft_started = False
+        league.status = models.STATUS_SETUP
+        league.current_pick_number = 0
+        league.pick_deadline = None
+    for team in db.scalars(select(models.Team)).all():
+        team.draft_position = None
+    db.commit()
+
+    return sync_all(db, season_year, provider)

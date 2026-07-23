@@ -57,8 +57,20 @@ def list_users(_: models.User = Depends(require_developer), db: Session = Depend
 
 @router.post("/sync")
 def trigger_sync(season_year: int = 2026, _: models.User = Depends(require_developer), db: Session = Depends(get_db)):
-    """Pull players + matches from the configured provider into the DB."""
+    """Pull players + matches from the configured provider into the DB (upsert)."""
     return ingest.sync_all(db, season_year)
+
+
+@router.post("/resync")
+def trigger_resync(season_year: int = 2026, _: models.User = Depends(require_developer), db: Session = Depends(get_db)):
+    """Replace the whole player pool with the configured provider's data.
+
+    Wipes existing players and everything derived from them (drafts, rosters,
+    lineups, box scores, matches), resets leagues to pre-draft, then re-syncs.
+    Use this once to migrate a database off the old seeded placeholder players
+    onto the real rosters.
+    """
+    return ingest.reset_and_sync_all(db, season_year)
 
 
 @router.post("/box-score")
