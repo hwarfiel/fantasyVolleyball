@@ -23,6 +23,9 @@ import RosterScreen from "./src/screens/RosterScreen";
 import LineupScreen from "./src/screens/LineupScreen";
 import StandingsScreen from "./src/screens/StandingsScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
+import AdminUsersScreen from "./src/screens/AdminUsersScreen";
+import AdminUserDetailScreen from "./src/screens/AdminUserDetailScreen";
+import AdminLeaguesScreen from "./src/screens/AdminLeaguesScreen";
 
 const navTheme = {
   ...DefaultTheme,
@@ -79,6 +82,13 @@ function ProfileNavigator() {
   return (
     <RootStack.Navigator screenOptions={screenOptions}>
       <RootStack.Screen name="ProfileMain" component={ProfileScreen} options={{ headerShown: false, title: "Profile" }} />
+      <RootStack.Screen name="AdminUsers" component={AdminUsersScreen} options={{ headerShown: false, title: "Manage Users" }} />
+      <RootStack.Screen
+        name="AdminUserDetail"
+        component={AdminUserDetailScreen}
+        options={({ route }) => ({ title: route?.params?.name || "User" })}
+      />
+      <RootStack.Screen name="AdminLeagues" component={AdminLeaguesScreen} options={{ headerShown: false, title: "Manage Leagues" }} />
     </RootStack.Navigator>
   );
 }

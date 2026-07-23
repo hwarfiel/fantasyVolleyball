@@ -18,6 +18,7 @@ import {
 } from "../components/ui";
 import { LeagueAPI, apiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { confirmAction } from "../utils/confirm";
 import { colors, spacing, proLeagueLabel } from "../theme";
 
 const PRO_COLOR = { MLV: colors.primary, NCAAW: colors.violet, NCAAM: colors.accent };
@@ -50,9 +51,13 @@ export default function LeagueDetailScreen({ route, navigation }) {
   if (loading || !league) return <Loading label="Loading league…" />;
 
   const accent = PRO_COLOR[league.pro_league] || colors.primary;
-  const isAdmin = league.admin_id === user?.id || user?.role === "developer";
+  const isDev = user?.role === "developer";
+  const isCommissioner = league.admin_id === user?.id || isDev;
   const myTeam = league.teams.find((t) => t.owner_id === user?.id);
   const isMember = !!myTeam;
+  // Co-commissioners share day-to-day management (schedule, settings) but only
+  // the commissioner (or a developer) can reassign who runs the league.
+  const isManager = isCommissioner || !!myTeam?.is_co_commissioner;
   const spotsLeft = league.max_teams - league.teams.length;
   const preSeason = league.status === "setup" || league.status === "drafting";
 
@@ -92,6 +97,43 @@ export default function LeagueDetailScreen({ route, navigation }) {
     try {
       await LeagueAPI.generateSchedule(leagueId);
       Alert.alert("Done", "Schedule generated.");
+      await load();
+    } catch (e) {
+      Alert.alert("Error", apiError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function makeCommissioner(team) {
+    const who = team.owner_name || team.name;
+    confirmAction({
+      title: `Make ${who} commissioner?`,
+      message: "They'll take over running this league. The current commissioner becomes a regular member.",
+      confirmLabel: "Transfer",
+      destructive: false,
+      onConfirm: async () => {
+        setBusy(true);
+        try {
+          await LeagueAPI.transferCommissioner(leagueId, team.owner_id);
+          await load();
+        } catch (e) {
+          Alert.alert("Couldn't transfer", apiError(e));
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
+  }
+
+  async function toggleCoCommissioner(team) {
+    setBusy(true);
+    try {
+      if (team.is_co_commissioner) {
+        await LeagueAPI.removeCoCommissioner(leagueId, team.owner_id);
+      } else {
+        await LeagueAPI.addCoCommissioner(leagueId, team.owner_id);
+      }
       await load();
     } catch (e) {
       Alert.alert("Error", apiError(e));
@@ -218,16 +260,46 @@ export default function LeagueDetailScreen({ route, navigation }) {
         </>
       ) : null}
 
-      {isAdmin ? (
+      {isManager ? (
         <Card style={{ marginTop: spacing.lg }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm }}>
             <Icon name="construct-outline" size={18} color={colors.primary} />
-            <T.H2>Admin</T.H2>
+            <T.H2>Commissioner Tools</T.H2>
           </View>
           <T.Muted style={{ marginBottom: spacing.md }}>
-            You run this league. Start the draft, then generate the weekly schedule.
+            {isCommissioner
+              ? "You run this league. Start the draft, then generate the weekly schedule."
+              : "You're a co-commissioner. Help run the draft and generate the weekly schedule."}
           </T.Muted>
           <Button title="Generate Schedule" variant="secondary" icon="calendar-outline" onPress={makeSchedule} loading={busy} />
+
+          {/* Only the commissioner (or a developer) can reassign who runs the league. */}
+          {isCommissioner ? (
+            <View style={{ marginTop: spacing.lg }}>
+              <Divider style={{ marginBottom: spacing.lg }} />
+              <T.Overline style={{ marginBottom: spacing.xs }}>Manage Commissioners</T.Overline>
+              <T.Muted style={{ marginBottom: spacing.md }}>
+                Add a co-commissioner to share management, or hand the league to another member.
+              </T.Muted>
+              {league.teams.filter((t) => t.owner_id !== league.admin_id).length === 0 ? (
+                <T.Muted>Invite more members to assign co-commissioners.</T.Muted>
+              ) : (
+                league.teams
+                  .filter((t) => t.owner_id !== league.admin_id)
+                  .map((t, i) => (
+                    <View key={t.id}>
+                      {i > 0 ? <Divider style={{ marginVertical: spacing.sm }} /> : null}
+                      <ManageMemberRow
+                        team={t}
+                        busy={busy}
+                        onToggleCo={() => toggleCoCommissioner(t)}
+                        onMakeCommissioner={() => makeCommissioner(t)}
+                      />
+                    </View>
+                  ))
+              )}
+            </View>
+          ) : null}
         </Card>
       ) : null}
 
@@ -236,11 +308,11 @@ export default function LeagueDetailScreen({ route, navigation }) {
         <SectionHeader title={`Teams · ${league.teams.length}`} />
         {league.teams.map((t, i) => {
           const you = t.owner_id === user?.id;
-          const admin = t.owner_id === league.admin_id;
+          const commish = t.owner_id === league.admin_id;
           return (
             <View key={t.id}>
               {i > 0 ? <Divider /> : null}
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.md }}>
                 <Avatar name={t.name} size={38} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontWeight: "700" }} numberOfLines={1}>{t.name}</Text>
@@ -253,7 +325,8 @@ export default function LeagueDetailScreen({ route, navigation }) {
                     </View>
                   ) : null}
                 </View>
-                {admin ? <Tag label="Admin" color={colors.gold} /> : null}
+                {commish ? <Tag label="Commissioner" color={colors.gold} icon="ribbon" /> : null}
+                {!commish && t.is_co_commissioner ? <Tag label="Co-commish" color={colors.accent} icon="ribbon-outline" /> : null}
                 {you ? <Tag label="You" color={colors.primary} solid /> : null}
               </View>
             </View>
@@ -262,6 +335,48 @@ export default function LeagueDetailScreen({ route, navigation }) {
         {league.teams.length === 0 ? <T.Muted style={{ paddingVertical: spacing.sm }}>No teams yet.</T.Muted> : null}
       </Card>
     </ScrollView>
+  );
+}
+
+function ManageMemberRow({ team, busy, onToggleCo, onMakeCommissioner }) {
+  const isCo = team.is_co_commissioner;
+  return (
+    <View style={{ paddingVertical: spacing.xs }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <Avatar name={team.owner_name || team.name} size={34} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.text, fontWeight: "700" }} numberOfLines={1}>
+            {team.owner_name || team.name}
+          </Text>
+          <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "600" }} numberOfLines={1}>
+            {team.name}
+          </Text>
+        </View>
+        {isCo ? <Tag label="Co-commish" color={colors.accent} icon="ribbon-outline" /> : null}
+      </View>
+      <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm }}>
+        <Button
+          title={isCo ? "Remove co-commish" : "Make co-commish"}
+          variant={isCo ? "ghost" : "secondary"}
+          size="sm"
+          icon={isCo ? "person-remove-outline" : "person-add-outline"}
+          onPress={onToggleCo}
+          disabled={busy}
+          fullWidth={false}
+          style={{ flex: 1 }}
+        />
+        <Button
+          title="Make commissioner"
+          variant="secondary"
+          size="sm"
+          icon="ribbon-outline"
+          onPress={onMakeCommissioner}
+          disabled={busy}
+          fullWidth={false}
+          style={{ flex: 1 }}
+        />
+      </View>
+    </View>
   );
 }
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
@@ -49,3 +49,27 @@ def init_db() -> None:
     from . import models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    _run_light_migrations()
+
+
+def _ensure_column(table: str, column: str, ddl_type: str) -> None:
+    """Add a column to an existing table if it's missing.
+
+    ``create_all`` never alters existing tables, so newly-added model columns
+    won't appear on databases created by an earlier version. This is a minimal,
+    idempotent stand-in for a migration tool for the handful of additive columns
+    we ship. Runs on both SQLite (dev) and Postgres (prod).
+    """
+    insp = inspect(engine)
+    if table not in insp.get_table_names():
+        return
+    existing = {c["name"] for c in insp.get_columns(table)}
+    if column in existing:
+        return
+    with engine.begin() as conn:
+        conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl_type}"))
+
+
+def _run_light_migrations() -> None:
+    bool_false = "0" if engine.dialect.name == "sqlite" else "false"
+    _ensure_column("teams", "is_co_commissioner", f"BOOLEAN NOT NULL DEFAULT {bool_false}")

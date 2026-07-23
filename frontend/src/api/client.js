@@ -64,6 +64,10 @@ export const LeagueAPI = {
   standings: (id) => api.get(`/leagues/${id}/standings`),
   leaderboard: (id, week) => api.get(`/leagues/${id}/leaderboard/${week}`),
   generateSchedule: (id) => api.post(`/leagues/${id}/schedule`),
+  remove: (id) => api.delete(`/leagues/${id}`),
+  transferCommissioner: (id, userId) => api.post(`/leagues/${id}/commissioner`, { user_id: userId }),
+  addCoCommissioner: (id, userId) => api.post(`/leagues/${id}/co-commissioners`, { user_id: userId }),
+  removeCoCommissioner: (id, userId) => api.delete(`/leagues/${id}/co-commissioners/${userId}`),
 };
 
 export const RosterAPI = {
@@ -85,6 +89,10 @@ export const DraftAPI = {
 export const AdminAPI = {
   stats: () => api.get("/admin/stats"),
   users: () => api.get("/admin/users"),
+  user: (id) => api.get(`/admin/users/${id}`),
+  deleteUser: (id) => api.delete(`/admin/users/${id}`),
+  leagues: () => api.get("/admin/leagues"),
+  deleteLeague: (id) => api.delete(`/leagues/${id}`),
   sync: () => api.post("/admin/sync"),
   // Replace the whole player pool with the configured provider's real rosters.
   resync: () => api.post("/admin/resync"),

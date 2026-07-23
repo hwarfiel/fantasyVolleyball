@@ -19,7 +19,7 @@ import { useAuth } from "../context/AuthContext";
 import { AdminAPI, API_BASE_URL, AuthAPI, apiError } from "../api/client";
 import { colors, spacing } from "../theme";
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }) {
   const { user, logout, refreshUser } = useAuth();
   const [stats, setStats] = useState(null);
   const [syncing, setSyncing] = useState(false);
@@ -109,6 +109,23 @@ export default function ProfileScreen() {
                 ))}
               </View>
             ) : null}
+
+            <Divider style={{ marginVertical: spacing.lg }} />
+
+            <T.Overline style={{ marginBottom: spacing.sm }}>Management</T.Overline>
+            <ManageRow
+              icon="people-outline"
+              label="Manage Users"
+              hint="Inspect accounts & leagues, remove users"
+              onPress={() => navigation.navigate("AdminUsers")}
+            />
+            <Divider style={{ marginVertical: 2 }} />
+            <ManageRow
+              icon="trophy-outline"
+              label="Manage Leagues"
+              hint="Browse and delete any league"
+              onPress={() => navigation.navigate("AdminLeagues")}
+            />
 
             <Button title="Sync Stats Provider" variant="secondary" icon="sync" onPress={sync} loading={syncing} style={{ marginTop: spacing.lg }} />
           </Card>
@@ -251,6 +268,30 @@ function AccountCard({ user, refreshUser }) {
         <Button title="Change Password" variant="secondary" icon="lock-closed-outline" onPress={() => setShowPw(true)} />
       )}
     </Card>
+  );
+}
+
+function ManageRow({ icon, label, hint, onPress }) {
+  return (
+    <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md }}>
+      <View
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: 11,
+          backgroundColor: colors.primarySoft,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Icon name={icon} size={19} color={colors.primary} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: colors.text, fontWeight: "700", fontSize: 15 }}>{label}</Text>
+        {hint ? <Text style={{ color: colors.textDim, fontSize: 12.5, marginTop: 1 }}>{hint}</Text> : null}
+      </View>
+      <Icon name="chevron-forward" size={18} color={colors.textDim} />
+    </Pressable>
   );
 }
 
