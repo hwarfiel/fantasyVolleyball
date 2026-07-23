@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import ingest, models, schemas
+from ..config import get_settings
 from ..database import get_db
 from ..deps import require_developer
 
@@ -56,13 +57,18 @@ def list_users(_: models.User = Depends(require_developer), db: Session = Depend
 
 
 @router.post("/sync")
-def trigger_sync(season_year: int = 2026, _: models.User = Depends(require_developer), db: Session = Depends(get_db)):
-    """Pull players + matches from the configured provider into the DB (upsert)."""
+def trigger_sync(season_year: int | None = None, _: models.User = Depends(require_developer), db: Session = Depends(get_db)):
+    """Pull players + matches from the configured provider into the DB (upsert).
+
+    This is the manual trigger for the real feed; the background pipeline calls
+    the same path on a schedule. Defaults to the configured season.
+    """
+    season_year = season_year or get_settings().stats_season_year
     return ingest.sync_all(db, season_year)
 
 
 @router.post("/resync")
-def trigger_resync(season_year: int = 2026, _: models.User = Depends(require_developer), db: Session = Depends(get_db)):
+def trigger_resync(season_year: int | None = None, _: models.User = Depends(require_developer), db: Session = Depends(get_db)):
     """Replace the whole player pool with the configured provider's data.
 
     Wipes existing players and everything derived from them (drafts, rosters,
@@ -70,6 +76,7 @@ def trigger_resync(season_year: int = 2026, _: models.User = Depends(require_dev
     Use this once to migrate a database off the old seeded placeholder players
     onto the real rosters.
     """
+    season_year = season_year or get_settings().stats_season_year
     return ingest.reset_and_sync_all(db, season_year)
 
 

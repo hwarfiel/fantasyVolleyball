@@ -20,10 +20,26 @@ class Settings(BaseSettings):
     cors_origins: str = "*"
     developer_email: str = "haydenwarfield19@gmail.com"
     developer_password: str = ""  # if set, first-boot bootstrap creates the dev account
-    stats_provider: str = "roster"  # "roster" (real bundled data) | "seed" | "ncaa"
-    # Path to a roster file (CSV or JSON) supplying every athlete for the season.
-    # Empty -> the bundled app/data/real_rosters.json. This is how you feed the
-    # app your own hand-maintained roster instead of relying on scraped data.
+    # Data source for players/matches/stats:
+    #   "ncaa"   (default) — REAL NCAA D-I box scores (no simulation) from the
+    #                        maintained ncaavolleyballr dataset; empty until the
+    #                        configured season has published games.
+    #   "roster" — real players from a file (roster_file), no matches until real
+    #              stats arrive (also no simulation).
+    #   "seed"   — fully fabricated offline data, for local dev/demo/tests only.
+    stats_provider: str = "ncaa"
+    # Which season the real feed pulls (NCAA women's runs Aug–Dec of this year).
+    stats_season_year: int = 2026
+    # Git ref of the ncaavolleyballr data repo; "main" tracks the latest refresh.
+    stats_data_ref: str = "main"
+    # Background pipeline: periodically re-pull the real feed so new matches/stats
+    # flow in during the season. Off by default; enable on the deployed server.
+    stats_refresh_enabled: bool = False
+    stats_refresh_interval_hours: int = 12
+
+    # Path to a roster file (CSV or JSON) for the "roster" provider. Empty -> the
+    # bundled app/data/real_rosters.json. Lets you feed your own hand-maintained
+    # roster instead of the live feed.
     roster_file: str = ""
     auto_seed: bool = True  # seed players/matches (+ dev account) on first boot
 

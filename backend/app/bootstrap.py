@@ -23,8 +23,6 @@ from .security import hash_password
 
 logger = logging.getLogger(__name__)
 
-SEASON = 2026
-
 
 def bootstrap(db: Session) -> None:
     settings = get_settings()
@@ -32,7 +30,7 @@ def bootstrap(db: Session) -> None:
     player_count = db.scalar(select(func.count()).select_from(models.Player)) or 0
     if player_count == 0:
         logger.info("Bootstrap: seeding players/matches via provider '%s'", settings.stats_provider)
-        result = sync_all(db, SEASON)
+        result = sync_all(db, settings.stats_season_year)
         logger.info("Bootstrap sync result: %s", result)
     else:
         logger.info("Bootstrap: %s players already present, skipping sync", player_count)
