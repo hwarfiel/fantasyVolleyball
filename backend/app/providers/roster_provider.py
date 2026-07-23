@@ -74,8 +74,10 @@ _POSITION_MAP = {
     "opposite hitter": models.POS_PIN,
     "rs": models.POS_PIN,
     "right side": models.POS_PIN,
+    "right": models.POS_PIN,
     "pin": models.POS_PIN,
     "pin hitter": models.POS_PIN,
+    "ph": models.POS_PIN,
     "oppo": models.POS_PIN,
 }
 
