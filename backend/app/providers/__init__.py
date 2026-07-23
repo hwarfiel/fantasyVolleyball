@@ -2,29 +2,28 @@
 
 The rest of the app never talks to a data source directly; it talks to a
 ``StatsProvider``. That makes the *source* of players/matches/box-scores
-swappable and keeps the app fully functional offline.
+swappable.
 
 Providers
 ---------
-- ``RosterProvider``: serves **real** rosters and simulates the schedule/box
-                      scores over those real athletes. Reads app/data/real_rosters.json
-                      by default, or your own CSV/JSON roster file via the
-                      ``ROSTER_FILE`` env var. This is the default provider so
-                      drafts use real, current players.
-- ``SeedProvider``  : deterministically generates fictional players, a match
-                      schedule, and box scores. Always works, no network, no data
-                      file. Used by the test suite and as a fallback.
-- ``NCAAScraper``   : best-effort scraper for stats.ncaa.org (NCAA D-I M/W).
+- ``NCAAStatsProvider`` (**default**): REAL players, matches, and box scores for
+                      NCAA Division I women's/men's volleyball, from the
+                      maintained ``ncaavolleyballr`` dataset. No simulation — when
+                      the configured season has no games yet, it serves nothing.
+- ``RosterProvider``: real players loaded from a roster file (``ROSTER_FILE`` or
+                      the bundled JSON). Does **not** simulate matches/stats;
+                      those arrive via the real feed or manual entry.
+- ``SeedProvider``  : fully fabricated players/matches/box scores. Local
+                      dev/demo/tests only — never real data.
 - Manual ingestion  : the developer/admin account enters or CSV-uploads box
-                      scores through the admin API. This is the production-
-                      *reliable* path because it depends on no third party.
-                      (See app/routers/admin.py and app/providers/manual.py.)
+                      scores through the admin API (app/routers/admin.py) — the
+                      always-works override that depends on no third party.
 """
 from __future__ import annotations
 
 from ..config import get_settings
 from .base import MatchDTO, PlayerDTO, StatDTO, StatsProvider
-from .ncaa_scraper import NCAAScraper
+from .ncaa_stats import NCAAStatsProvider
 from .roster_provider import RosterProvider
 from .seed_provider import SeedProvider
 
@@ -33,19 +32,19 @@ __all__ = [
     "PlayerDTO",
     "MatchDTO",
     "StatDTO",
+    "NCAAStatsProvider",
     "RosterProvider",
     "SeedProvider",
-    "NCAAScraper",
     "get_provider",
 ]
 
 
 def get_provider(name: str | None = None) -> StatsProvider:
     name = (name or get_settings().stats_provider).lower()
-    if name == "ncaa":
-        return NCAAScraper()
     if name == "seed":
         return SeedProvider()
-    # "roster" (default) serves real bundled rosters. "manual" reads box scores
-    # straight from the DB, so its ingestion is a no-op over the real roster pool.
-    return RosterProvider()
+    if name == "roster":
+        return RosterProvider()
+    # "ncaa" (default) and "manual" both use the real feed for ingestion; manual
+    # simply relies on hand-entered box scores layered on top via the admin API.
+    return NCAAStatsProvider()

@@ -71,3 +71,54 @@ def test_map_position_uses_primary_and_drops_unknown():
     assert map_position("Libero") == models.POS_L
     assert map_position("") is None
     assert map_position("Coach") is None
+
+
+# One two-sided match (both teams present) + one one-sided match (opponent not in
+# the D-I file). Header mirrors the real ncaavolleyballr player-match schema.
+_NCAA_CSV = (
+    "Season,Date,Team,Opponent Team,Location,Player,P,Kills,Errors,Assists,Aces,Digs,BlockSolos,BlockAssists\n"
+    "2025-2026,2025-08-29,Alpha U,Beta U,Home,Ann Ace,OH,10,2,1,3,5,1,2\n"
+    "2025-2026,2025-08-29,Alpha U,Beta U,Home,Bea Block,MB,4,1,0,0,1,2,4\n"
+    "2025-2026,2025-08-29,Alpha U,Beta U,Home,Nora NoPos,NA,3,0,0,0,0,0,0\n"  # unmappable -> dropped
+    "2025-2026,2025-08-29,Beta U,Alpha U,Away,Sue Setter,S,1,0,40,1,8,0,1\n"
+    "2025-2026,2025-09-06,Alpha U,NonDI College,Away,Ann Ace,OH,8,3,0,2,4,0,1\n"
+)
+
+
+def _fake_provider(text):
+    from app.providers.ncaa_stats import NCAAStatsProvider
+
+    return NCAAStatsProvider(season_year=2026, fetcher=lambda url: text)
+
+
+def test_ncaa_provider_parses_real_shape():
+    p = _fake_provider(_NCAA_CSV)
+    players = p.list_players(models.LEAGUE_NCAAW)
+    names = {pl.name for pl in players}
+    assert names == {"Ann Ace", "Bea Block", "Sue Setter"}  # NA-position row dropped
+    assert {pl.position for pl in players} <= models.POSITIONS
+
+    matches = p.list_matches(models.LEAGUE_NCAAW, 2026)
+    assert len(matches) == 2  # one per (date, team-pair)
+    two_sided = next(m for m in matches if m.start_time.date().isoformat() == "2025-08-29")
+    # Location drives home/away.
+    assert two_sided.home_team == "Alpha U" and two_sided.away_team == "Beta U"
+    # blocks = solos + assists; errors carried straight through.
+    ann = next(s for s in two_sided.stats if s.player_external_id.endswith("ann-ace"))
+    assert ann.kills == 10 and ann.aces == 3 and ann.blocks == 1 + 2 and ann.errors == 2
+
+    # Every stat row links to a real player id (single-source guarantee), except
+    # the dropped NA-position player whose lines simply aren't emitted as players.
+    pids = {pl.external_id for pl in players}
+    linkable = [s for m in matches for s in m.stats if not s.player_external_id.endswith("nora-nopos")]
+    assert all(s.player_external_id in pids for s in linkable)
+
+
+def test_ncaa_provider_empty_when_no_data():
+    """Missing season file (e.g. before the season starts) -> no fabricated data."""
+    p = _fake_provider(None)
+    assert p.list_players(models.LEAGUE_NCAAW) == []
+    assert p.list_matches(models.LEAGUE_NCAAW, 2026) == []
+    # Pro league has no free feed at all.
+    p2 = _fake_provider(_NCAA_CSV)
+    assert p2.list_players(models.LEAGUE_MLV) == []

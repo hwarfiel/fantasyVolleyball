@@ -140,11 +140,20 @@ def _load_leagues() -> dict[str, list[dict]]:
 
 
 class RosterProvider(SeedProvider):
-    """Serves real rosters; simulates the schedule/box scores over them."""
+    """Serves real rosters from a file. Never simulates matches or box scores.
+
+    Subclasses :class:`SeedProvider` only to reuse ``teams_for``; ``list_matches``
+    is overridden to return nothing so no fabricated games/stats are produced.
+    Real matches/stats come from the live feed (:class:`NCAAStatsProvider`) or
+    manual admin entry.
+    """
 
     def __init__(self, base_start=None) -> None:
         super().__init__(base_start=base_start)
         self._leagues: dict[str, list[dict]] = _load_leagues()
+
+    def list_matches(self, pro_league: str, season_year: int) -> list:
+        return []  # no simulation — real games only
 
     def teams_for(self, pro_league: str) -> list[str]:
         return [t["team"] for t in self._leagues.get(pro_league, [])]

@@ -45,7 +45,16 @@ async def lifespan(_app: FastAPI):
             logger.exception("Bootstrap failed; continuing without seed data")
         finally:
             db.close()
-    yield
+
+    # Live pipeline: periodically re-pull the real feed so new games flow in.
+    from .refresh import start_refresh_task
+
+    refresh_task = start_refresh_task()
+    try:
+        yield
+    finally:
+        if refresh_task is not None:
+            refresh_task.cancel()
 
 
 app = FastAPI(
