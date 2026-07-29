@@ -122,3 +122,43 @@ def test_ncaa_provider_empty_when_no_data():
     # Pro league has no free feed at all.
     p2 = _fake_provider(_NCAA_CSV)
     assert p2.list_players(models.LEAGUE_MLV) == []
+
+
+def _preseason_provider(text, tmp_path, monkeypatch):
+    """A PreseasonProvider wired to a roster CSV + an injectable NCAA feed."""
+    from app.config import get_settings
+    from app.providers.preseason_provider import PreseasonProvider
+
+    csv_file = tmp_path / "rosters.csv"
+    csv_file.write_text(CSV_ROSTER, encoding="utf-8")
+    monkeypatch.setattr(get_settings(), "roster_file", str(csv_file))
+    roster_provider._load_leagues.cache_clear()
+    return PreseasonProvider(roster=RosterProvider(), stats=_fake_provider(text))
+
+
+def test_preseason_players_from_roster_matches_from_feed(tmp_path, monkeypatch):
+    """Players come from the roster file (pre-season); matches from the live feed."""
+    try:
+        # Feed has no games yet (pre-season): players are still fully draftable.
+        pre = _preseason_provider(None, tmp_path, monkeypatch)
+        mlv_names = {p.name for p in pre.list_players(models.LEAGUE_MLV)}
+        assert {"Taylor Smith", "Gabrielle Benda", "Khori Louis", "Alexis Hart"} <= mlv_names
+        assert pre.list_matches(models.LEAGUE_NCAAW, 2026) == []  # empty until games play
+
+        # Once the feed has games, matches/box scores flow through unchanged.
+        pre2 = _preseason_provider(_NCAA_CSV, tmp_path, monkeypatch)
+        assert {p.name for p in pre2.list_players(models.LEAGUE_MLV)} == mlv_names
+        matches = pre2.list_matches(models.LEAGUE_NCAAW, 2026)
+        assert len(matches) == 2 and any(m.stats for m in matches)
+    finally:
+        roster_provider._load_leagues.cache_clear()
+
+
+def test_preseason_id_scheme_aligns_roster_and_feed():
+    """A roster player and the feed's stat rows share the same external_id scheme,
+    so live box scores link to the drafted player automatically."""
+    from app.providers.ncaa_stats import player_external_id
+    from app.providers.roster_provider import RosterProvider, _slug
+
+    # Same (league, team, name) must yield the same id from both sides.
+    assert player_external_id("NCAAW", "Nebraska", "Lexi Rodriguez") == f"NCAAW:{_slug('Nebraska')}:{_slug('Lexi Rodriguez')}"

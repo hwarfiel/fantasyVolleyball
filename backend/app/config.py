@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     #                        configured season has published games.
     #   "roster" — real players from a file (roster_file), no matches until real
     #              stats arrive (also no simulation).
+    #   "preseason" — composite: players from roster_file (draftable before the
+    #              season) + real matches/stats from the live NCAA feed once games
+    #              are played. Use this to run a pre-season draft. No simulation.
     #   "seed"   — fully fabricated offline data, for local dev/demo/tests only.
     stats_provider: str = "ncaa"
     # Which season the real feed pulls (NCAA women's runs Aug–Dec of this year).

@@ -13,6 +13,10 @@ Providers
 - ``RosterProvider``: real players loaded from a roster file (``ROSTER_FILE`` or
                       the bundled JSON). Does **not** simulate matches/stats;
                       those arrive via the real feed or manual entry.
+- ``PreseasonProvider``: composite — players from a roster file (draftable before
+                      the season) + matches/box scores from the live NCAA feed
+                      (once games are played). Enables a pre-season draft that
+                      flows into live scoring with no re-draft. No simulation.
 - ``SeedProvider``  : fully fabricated players/matches/box scores. Local
                       dev/demo/tests only — never real data.
 - Manual ingestion  : the developer/admin account enters or CSV-uploads box
@@ -24,6 +28,7 @@ from __future__ import annotations
 from ..config import get_settings
 from .base import MatchDTO, PlayerDTO, StatDTO, StatsProvider
 from .ncaa_stats import NCAAStatsProvider
+from .preseason_provider import PreseasonProvider
 from .roster_provider import RosterProvider
 from .seed_provider import SeedProvider
 
@@ -33,6 +38,7 @@ __all__ = [
     "MatchDTO",
     "StatDTO",
     "NCAAStatsProvider",
+    "PreseasonProvider",
     "RosterProvider",
     "SeedProvider",
     "get_provider",
@@ -45,6 +51,8 @@ def get_provider(name: str | None = None) -> StatsProvider:
         return SeedProvider()
     if name == "roster":
         return RosterProvider()
+    if name == "preseason":
+        return PreseasonProvider()
     # "ncaa" (default) and "manual" both use the real feed for ingestion; manual
     # simply relies on hand-entered box scores layered on top via the admin API.
     return NCAAStatsProvider()
