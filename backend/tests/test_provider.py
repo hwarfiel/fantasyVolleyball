@@ -154,6 +154,40 @@ def test_preseason_players_from_roster_matches_from_feed(tmp_path, monkeypatch):
         roster_provider._load_leagues.cache_clear()
 
 
+def test_reconcile_feed_flags_unmatched_and_counts():
+    """reconcile_feed surfaces feed stat rows that map to no pool player (drift)."""
+    from datetime import datetime
+
+    from app.ingest import reconcile_feed
+    from app.providers.base import MatchDTO, StatDTO
+
+    def match(*ext_ids):
+        return MatchDTO(
+            external_id="m", pro_league="NCAAW", season_year=2026, week=1,
+            home_team="A", away_team="B", start_time=datetime(2026, 8, 29),
+            status="final", stats=[StatDTO(player_external_id=e) for e in ext_ids],
+        )
+
+    matches = [
+        match("NCAAW:nebraska:lexi-rodriguez", "NCAAW:nebraska-cornhuskers:harper-murray"),
+        match("NCAAW:nebraska:lexi-rodriguez"),  # same player across two matches
+    ]
+    pool_ids = {"NCAAW:nebraska:lexi-rodriguez", "NCAAW:nebraska:bergen-reilly"}
+    r = reconcile_feed(matches, pool_ids)
+    assert r["feed_stat_players"] == 2  # two DISTINCT feed ids despite 3 rows
+    assert r["matched"] == 1
+    # The drifted-team spelling is the one flagged as unmatched.
+    assert r["unmatched"] == ["NCAAW:nebraska-cornhuskers:harper-murray"]
+    assert r["roster_without_feed"] == 1  # bergen-reilly rostered but no feed stat
+
+
+def test_reconcile_feed_all_clean_when_no_games():
+    from app.ingest import reconcile_feed
+
+    r = reconcile_feed([], {"NCAAW:nebraska:lexi-rodriguez"})
+    assert r == {"feed_stat_players": 0, "matched": 0, "unmatched": [], "roster_without_feed": 1}
+
+
 def test_preseason_id_scheme_aligns_roster_and_feed():
     """A roster player and the feed's stat rows share the same external_id scheme,
     so live box scores link to the drafted player automatically."""

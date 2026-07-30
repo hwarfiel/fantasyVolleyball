@@ -211,3 +211,58 @@ def test_developer_lists_all_leagues(client):
     alpha = next(lg for lg in leagues if lg["name"] == "Alpha")
     assert alpha["admin_name"] == "Admin"
     assert alpha["team_count"] == 1
+
+
+# --- Roster/feed reconciliation diagnostic ---------------------------------
+
+def _fake_ncaaw_match(*ext_ids):
+    from datetime import datetime
+
+    from app.providers.base import MatchDTO, StatDTO
+
+    return MatchDTO(
+        external_id="m1", pro_league="NCAAW", season_year=2026, week=1,
+        home_team="Nebraska", away_team="Wisconsin", start_time=datetime(2026, 8, 29),
+        status="final", stats=[StatDTO(player_external_id=e) for e in ext_ids],
+    )
+
+
+def test_admin_unmatched_flags_feed_drift(client, db_session, monkeypatch):
+    """A feed stat row whose id isn't in the pool is reported as unmatched drift."""
+    import app.routers.admin as admin_router
+
+    session, _ = db_session
+    # Pool holds one correctly-spelled NCAAW player.
+    session.add(models.Player(
+        external_id="NCAAW:nebraska:lexi-rodriguez", name="Lexi Rodriguez",
+        pro_league="NCAAW", real_team="Nebraska", position=models.POS_L,
+    ))
+    session.commit()
+
+    def fake_list_matches(pro_league, season_year):
+        if pro_league != "NCAAW":
+            return []  # MLV/NCAAM have no feed here
+        return [_fake_ncaaw_match(
+            "NCAAW:nebraska:lexi-rodriguez",              # matches the pool
+            "NCAAW:nebraska-cornhuskers:harper-murray",   # team-name drift -> unmatched
+        )]
+
+    class _Fake:
+        list_matches = staticmethod(fake_list_matches)
+
+    monkeypatch.setattr(admin_router, "get_provider", lambda *a, **k: _Fake())
+
+    dev = _dev(client)
+    resp = client.get("/admin/unmatched", headers=dev)
+    assert resp.status_code == 200, resp.text
+    ncaaw = next(l for l in resp.json()["leagues"] if l["pro_league"] == "NCAAW")
+    assert ncaaw["pool_players"] == 1
+    assert ncaaw["matched"] == 1
+    assert ncaaw["unmatched_feed_count"] == 1
+    assert ncaaw["unmatched_feed"] == ["NCAAW:nebraska-cornhuskers:harper-murray"]
+    assert ncaaw["suspect_teams"] == ["nebraska-cornhuskers"]
+
+
+def test_admin_unmatched_requires_developer(client):
+    member = register(client, email="member@example.com", name="Member")
+    assert client.get("/admin/unmatched", headers=member).status_code == 403
