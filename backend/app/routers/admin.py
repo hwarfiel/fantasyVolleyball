@@ -16,6 +16,7 @@ from .. import ingest, models, schemas, services
 from ..config import get_settings
 from ..database import get_db
 from ..deps import require_developer
+from ..providers import get_provider
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -157,6 +158,58 @@ def trigger_resync(season_year: int | None = None, _: models.User = Depends(requ
     """
     season_year = season_year or get_settings().stats_season_year
     return ingest.reset_and_sync_all(db, season_year)
+
+
+@router.get("/unmatched", response_model=schemas.AdminUnmatchedOut)
+def unmatched_stats(
+    season_year: int | None = None,
+    sample_limit: int = 50,
+    _: models.User = Depends(require_developer),
+    db: Session = Depends(get_db),
+):
+    """Reconcile the live stat feed against the drafted player pool (read-only).
+
+    For each pro league it pulls the feed's matches and checks every stat row's
+    ``player_external_id`` against the pool's ``external_id`` values. Rows that
+    match no pool player are real box scores that would silently NOT score — the
+    signature of name/team spelling drift between the roster file and the feed
+    that the composite ``preseason`` provider relies on. It fetches but never
+    ingests, so it's safe to hit anytime. Pre-season (no games yet) it's empty.
+    """
+    settings = get_settings()
+    season_year = season_year or settings.stats_season_year
+    provider = get_provider()
+
+    leagues = []
+    for pro_league in sorted(models.PRO_LEAGUES):
+        pool_ids = {
+            ext
+            for ext in db.scalars(
+                select(models.Player.external_id).where(models.Player.pro_league == pro_league)
+            ).all()
+            if ext
+        }
+        result = ingest.reconcile_feed(provider.list_matches(pro_league, season_year), pool_ids)
+        unmatched = result["unmatched"]
+        suspect_teams = sorted({ext.split(":")[1] for ext in unmatched if ext.count(":") >= 2})
+        leagues.append(
+            schemas.AdminUnmatchedLeagueOut(
+                pro_league=pro_league,
+                pool_players=len(pool_ids),
+                feed_stat_players=result["feed_stat_players"],
+                matched=result["matched"],
+                unmatched_feed=unmatched[:sample_limit],
+                unmatched_feed_count=len(unmatched),
+                suspect_teams=suspect_teams,
+                roster_without_feed_count=result["roster_without_feed"],
+            )
+        )
+
+    return schemas.AdminUnmatchedOut(
+        season_year=season_year,
+        provider=settings.stats_provider,
+        leagues=leagues,
+    )
 
 
 @router.post("/box-score")

@@ -332,3 +332,27 @@ class AdminLeagueOut(BaseModel):
     admin_id: int
     admin_name: str
     created_at: datetime
+
+
+class AdminUnmatchedLeagueOut(BaseModel):
+    """Roster-vs-feed reconciliation for one pro league.
+
+    ``unmatched_feed`` lists feed players who recorded real stats but map to no
+    drafted pool player — the tell-tale of name/team spelling drift that makes
+    live box scores silently fail to score. ``suspect_teams`` groups those ids
+    by their team slug, since drift usually clusters on one misspelled team.
+    """
+    pro_league: str
+    pool_players: int               # players in the DB pool for this league
+    feed_stat_players: int          # distinct players carrying stats in the live feed
+    matched: int                    # feed players that map to a pool player
+    unmatched_feed: list[str]       # feed external_ids WITH stats but NO pool player (sampled)
+    unmatched_feed_count: int       # true total, even if unmatched_feed is truncated
+    suspect_teams: list[str]        # team slugs implicated in the unmatched ids
+    roster_without_feed_count: int  # pool players with zero feed stats (often benign)
+
+
+class AdminUnmatchedOut(BaseModel):
+    season_year: int
+    provider: str
+    leagues: list[AdminUnmatchedLeagueOut]

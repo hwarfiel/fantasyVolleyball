@@ -9,6 +9,35 @@ from .providers import StatsProvider, get_provider
 from .providers.base import MatchDTO, StatDTO
 
 
+def reconcile_feed(matches: list[MatchDTO], pool_ids: set[str]) -> dict:
+    """Compare a feed's box-score rows against the drafted pool's external_ids.
+
+    The composite (``preseason``) provider links live stats to drafted roster
+    players by ``external_id``. When a roster file's team/player name spellings
+    drift from the feed's, ``sync_matches`` silently drops those stat rows
+    (``ingest.py`` ``by_ext.get(...)`` returns ``None``) and real production goes
+    unscored. This surfaces exactly those rows.
+
+    Pure and offline — no DB or network. Returns the distinct feed player count,
+    how many mapped to a pool player, the sorted list of unmatched feed
+    ``external_id``s (real stats with no home), and how many pool players drew no
+    feed stats at all (often benign — a bench player or a not-yet-played roster).
+    """
+    feed_counts: dict[str, int] = {}
+    for match in matches:
+        for s in match.stats:
+            feed_counts[s.player_external_id] = feed_counts.get(s.player_external_id, 0) + 1
+    unmatched = sorted(ext for ext in feed_counts if ext not in pool_ids)
+    matched = sum(1 for ext in feed_counts if ext in pool_ids)
+    roster_without_feed = sum(1 for ext in pool_ids if ext not in feed_counts)
+    return {
+        "feed_stat_players": len(feed_counts),
+        "matched": matched,
+        "unmatched": unmatched,
+        "roster_without_feed": roster_without_feed,
+    }
+
+
 def sync_players(db: Session, pro_league: str, provider: StatsProvider | None = None) -> int:
     provider = provider or get_provider()
     count = 0
