@@ -42,11 +42,38 @@ __all__ = [
     "RosterProvider",
     "SeedProvider",
     "get_provider",
+    "set_runtime_provider",
+    "runtime_override",
+    "active_provider_name",
+    "PROVIDERS",
 ]
+
+# Providers an operator may select at runtime from the developer console.
+PROVIDERS = ["ncaa", "preseason", "roster", "seed", "manual"]
+
+# Live override set from the admin console (and restored from app_config on
+# startup). ``None`` means "use the STATS_PROVIDER env default".
+_runtime_provider: str | None = None
+
+
+def set_runtime_provider(name: str | None) -> None:
+    """Override the active provider process-wide (None clears the override)."""
+    global _runtime_provider
+    _runtime_provider = name.lower().strip() if name else None
+
+
+def runtime_override() -> str | None:
+    """The live override, or None when following the env default."""
+    return _runtime_provider
+
+
+def active_provider_name() -> str:
+    """The provider name currently in effect: override if set, else env default."""
+    return _runtime_provider or get_settings().stats_provider.lower()
 
 
 def get_provider(name: str | None = None) -> StatsProvider:
-    name = (name or get_settings().stats_provider).lower()
+    name = (name or active_provider_name()).lower()
     if name == "seed":
         return SeedProvider()
     if name == "roster":

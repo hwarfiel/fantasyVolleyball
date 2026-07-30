@@ -22,14 +22,18 @@ import { colors, spacing } from "../theme";
 export default function ProfileScreen({ navigation }) {
   const { user, logout, refreshUser } = useAuth();
   const [stats, setStats] = useState(null);
+  const [providerInfo, setProviderInfo] = useState(null);
   const [syncing, setSyncing] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [checking, setChecking] = useState(false);
   const isDev = user?.role === "developer";
 
   const loadStats = useCallback(async () => {
     if (!isDev) return;
     try {
-      const { data } = await AdminAPI.stats();
-      setStats(data);
+      const [{ data: s }, { data: p }] = await Promise.all([AdminAPI.stats(), AdminAPI.getProvider()]);
+      setStats(s);
+      setProviderInfo(p);
     } catch (e) {
       /* ignore */
     }
@@ -47,6 +51,43 @@ export default function ProfileScreen({ navigation }) {
       Alert.alert("Error", apiError(e));
     } finally {
       setSyncing(false);
+    }
+  }
+
+  async function switchProvider(name) {
+    if (providerInfo?.active === name || switching) return;
+    setSwitching(true);
+    try {
+      const { data } = await AdminAPI.setProvider(name);
+      setProviderInfo(data);
+      Alert.alert("Provider switched", `Now using "${name}". Tap Sync to load its player pool.`);
+    } catch (e) {
+      Alert.alert("Error", apiError(e));
+    } finally {
+      setSwitching(false);
+    }
+  }
+
+  async function checkUnmatched() {
+    setChecking(true);
+    try {
+      const { data } = await AdminAPI.unmatched();
+      const dirty = (data.leagues || []).filter((l) => l.unmatched_feed_count > 0);
+      if (dirty.length === 0) {
+        Alert.alert("All matched ✓", "Every live stat line maps to a drafted player — no name/team spelling drift.");
+      } else {
+        const body = dirty
+          .map((l) => {
+            const teams = l.suspect_teams.slice(0, 6).join(", ");
+            return `${l.pro_league}: ${l.unmatched_feed_count} unmatched` + (teams ? `\n  teams: ${teams}` : "");
+          })
+          .join("\n\n");
+        Alert.alert("Unmatched feed stats", `${body}\n\nFix these team/player spellings in the roster file so their stats score.`);
+      }
+    } catch (e) {
+      Alert.alert("Error", apiError(e));
+    } finally {
+      setChecking(false);
     }
   }
 
@@ -127,7 +168,39 @@ export default function ProfileScreen({ navigation }) {
               onPress={() => navigation.navigate("AdminLeagues")}
             />
 
-            <Button title="Sync Stats Provider" variant="secondary" icon="sync" onPress={sync} loading={syncing} style={{ marginTop: spacing.lg }} />
+            <Divider style={{ marginVertical: spacing.lg }} />
+
+            <T.Overline style={{ marginBottom: spacing.sm }}>Stats Provider</T.Overline>
+            {providerInfo ? (
+              <>
+                <Callout tone={providerInfo.overridden ? "warn" : "info"} icon="server-outline">
+                  {`Active: ${providerInfo.active}` + (providerInfo.overridden ? " · live override" : " · env default")}
+                </Callout>
+                <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm }}>
+                  <Button
+                    title="NCAA"
+                    fullWidth={false}
+                    variant={providerInfo.active === "ncaa" ? "primary" : "secondary"}
+                    loading={switching}
+                    onPress={() => switchProvider("ncaa")}
+                    style={{ flex: 1 }}
+                  />
+                  <Button
+                    title="Preseason"
+                    fullWidth={false}
+                    variant={providerInfo.active === "preseason" ? "primary" : "secondary"}
+                    loading={switching}
+                    onPress={() => switchProvider("preseason")}
+                    style={{ flex: 1 }}
+                  />
+                </View>
+              </>
+            ) : (
+              <T.Muted>Loading provider…</T.Muted>
+            )}
+
+            <Button title="Sync Stats Provider" variant="secondary" icon="sync" onPress={sync} loading={syncing} style={{ marginTop: spacing.md }} />
+            <Button title="Check Unmatched Stats" variant="secondary" icon="git-compare-outline" onPress={checkUnmatched} loading={checking} style={{ marginTop: spacing.sm }} />
           </Card>
         ) : null}
 

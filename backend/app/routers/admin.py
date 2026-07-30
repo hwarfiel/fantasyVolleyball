@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import ingest, models, schemas, services
+from .. import appconfig, ingest, models, providers, schemas, services
 from ..config import get_settings
 from ..database import get_db
 from ..deps import require_developer
@@ -158,6 +158,45 @@ def trigger_resync(season_year: int | None = None, _: models.User = Depends(requ
     """
     season_year = season_year or get_settings().stats_season_year
     return ingest.reset_and_sync_all(db, season_year)
+
+
+def _provider_state() -> schemas.AdminProviderOut:
+    return schemas.AdminProviderOut(
+        active=providers.active_provider_name(),
+        env_default=get_settings().stats_provider.lower(),
+        overridden=providers.runtime_override() is not None,
+        available=providers.PROVIDERS,
+    )
+
+
+@router.get("/provider", response_model=schemas.AdminProviderOut)
+def get_active_provider(_: models.User = Depends(require_developer)):
+    """Which stats provider is in effect (and whether it's a live override)."""
+    return _provider_state()
+
+
+@router.post("/provider", response_model=schemas.AdminProviderOut)
+def set_active_provider(
+    payload: schemas.AdminProviderSet,
+    _: models.User = Depends(require_developer),
+    db: Session = Depends(get_db),
+):
+    """Switch the active stats provider live (persisted across restarts).
+
+    Changes only the *source* for future syncs — it does not itself re-pull data.
+    Follow with a Sync to load the new provider's pool. (Switching between ``ncaa``
+    and ``preseason`` keeps the same live match/stat feed; only the player-pool
+    source differs.)
+    """
+    name = payload.provider.lower().strip()
+    if name not in providers.PROVIDERS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unknown provider '{name}'. Choose one of: {', '.join(providers.PROVIDERS)}",
+        )
+    providers.set_runtime_provider(name)
+    appconfig.set_config(db, appconfig.PROVIDER_KEY, name)
+    return _provider_state()
 
 
 @router.get("/unmatched", response_model=schemas.AdminUnmatchedOut)

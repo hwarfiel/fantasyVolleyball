@@ -356,3 +356,15 @@ class AdminUnmatchedOut(BaseModel):
     season_year: int
     provider: str
     leagues: list[AdminUnmatchedLeagueOut]
+
+
+class AdminProviderOut(BaseModel):
+    """Current stats-provider selection for the developer console."""
+    active: str            # provider in effect right now
+    env_default: str       # STATS_PROVIDER env value (fallback when no override)
+    overridden: bool       # True when a live override is in effect
+    available: list[str]   # selectable provider names
+
+
+class AdminProviderSet(BaseModel):
+    provider: str
