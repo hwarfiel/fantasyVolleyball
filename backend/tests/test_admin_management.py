@@ -266,3 +266,43 @@ def test_admin_unmatched_flags_feed_drift(client, db_session, monkeypatch):
 def test_admin_unmatched_requires_developer(client):
     member = register(client, email="member@example.com", name="Member")
     assert client.get("/admin/unmatched", headers=member).status_code == 403
+
+
+# --- Live stats-provider switch --------------------------------------------
+
+def test_developer_switches_provider_live_and_it_persists(client):
+    from app import providers
+
+    dev = _dev(client)
+
+    # Reports the env default and no override initially.
+    state = client.get("/admin/provider", headers=dev).json()
+    assert state["overridden"] is False
+    assert state["active"] == state["env_default"]
+    assert "preseason" in state["available"] and "ncaa" in state["available"]
+
+    # Switch to preseason — takes effect process-wide and is flagged as overridden.
+    resp = client.post("/admin/provider", headers=dev, json={"provider": "preseason"})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["active"] == "preseason" and body["overridden"] is True
+    assert providers.active_provider_name() == "preseason"
+
+    # A fresh GET still reports the override (persisted to app_config).
+    assert client.get("/admin/provider", headers=dev).json()["active"] == "preseason"
+
+    # Switch back to ncaa.
+    assert client.post("/admin/provider", headers=dev, json={"provider": "ncaa"}).json()["active"] == "ncaa"
+    assert providers.active_provider_name() == "ncaa"
+
+
+def test_switch_provider_rejects_unknown(client):
+    dev = _dev(client)
+    resp = client.post("/admin/provider", headers=dev, json={"provider": "bogus"})
+    assert resp.status_code == 400
+
+
+def test_provider_endpoints_require_developer(client):
+    member = register(client, email="member@example.com", name="Member")
+    assert client.get("/admin/provider", headers=member).status_code == 403
+    assert client.post("/admin/provider", headers=member, json={"provider": "ncaa"}).status_code == 403

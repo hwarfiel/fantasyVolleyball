@@ -35,6 +35,17 @@ def db_session():
 
 
 @pytest.fixture(autouse=True)
+def _reset_runtime_provider():
+    """The active-provider override is a process global; clear it around each test
+    so one test's switch doesn't leak into another (and trigger real HTTP)."""
+    from app import providers
+
+    providers.set_runtime_provider(None)
+    yield
+    providers.set_runtime_provider(None)
+
+
+@pytest.fixture(autouse=True)
 def _reset_rate_limiter():
     """Rate-limit counters are process-global; clear them between tests so one
     test's requests don't count against another's."""

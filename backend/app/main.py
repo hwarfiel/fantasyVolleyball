@@ -35,6 +35,22 @@ async def lifespan(_app: FastAPI):
             "deploying to production."
         )
     init_db()
+
+    # Restore any live stats-provider override the developer set from the console,
+    # so a restart/redeploy doesn't silently revert to the STATS_PROVIDER default.
+    from . import appconfig, providers
+
+    db = SessionLocal()
+    try:
+        override = appconfig.get_config(db, appconfig.PROVIDER_KEY)
+        if override:
+            providers.set_runtime_provider(override)
+            logger.info("Active stats provider overridden to '%s' (from app_config)", override)
+    except Exception:  # a missing table on first boot must not crash startup
+        logger.exception("Could not load stats-provider override; using env default")
+    finally:
+        db.close()
+
     if settings.auto_seed:
         from .bootstrap import bootstrap
 

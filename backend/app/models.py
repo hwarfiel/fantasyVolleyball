@@ -106,6 +106,19 @@ class Player(Base):
     stats: Mapped[list["PlayerGameStat"]] = relationship(back_populates="player")
 
 
+class AppConfig(Base):
+    """Tiny key/value store for runtime-settable operational config.
+
+    Lets a developer flip live settings (e.g. the active stats provider) from the
+    in-app console without a redeploy, and persists the choice across restarts so
+    a deploy doesn't silently revert to the ``STATS_PROVIDER`` env default.
+    """
+    __tablename__ = "app_config"
+
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    value: Mapped[str] = mapped_column(String)
+
+
 class RealMatch(Base):
     """A real-world match between two real teams."""
     __tablename__ = "real_matches"

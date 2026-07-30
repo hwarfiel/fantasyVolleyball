@@ -96,6 +96,11 @@ export const AdminAPI = {
   sync: () => api.post("/admin/sync"),
   // Replace the whole player pool with the configured provider's real rosters.
   resync: () => api.post("/admin/resync"),
+  // Reconcile the live feed against the drafted pool (spelling-drift diagnostic).
+  unmatched: () => api.get("/admin/unmatched"),
+  // Live stats-provider switch (ncaa <-> preseason), persisted across restarts.
+  getProvider: () => api.get("/admin/provider"),
+  setProvider: (provider) => api.post("/admin/provider", { provider }),
 };
 
 export { API_BASE_URL };
