@@ -11,11 +11,13 @@ import {
   LogoMark,
   PositionBadge,
   PressableScale,
+  SearchBar,
   T,
   Tag,
 } from "../components/ui";
 import { DraftAPI, RosterAPI, LeagueAPI, apiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { playerMatches } from "../utils/search";
 import { colors, spacing, radius } from "../theme";
 
 const FILTERS = [["ALL", "All"], ["PIN", "Pins"], ["MB", "Middles"], ["S", "Setters"], ["L", "Liberos"]];
@@ -52,6 +54,7 @@ export default function DraftScreen({ route }) {
   const [league, setLeague] = useState(null);
   const [freeAgents, setFreeAgents] = useState([]);
   const [filter, setFilter] = useState("ALL");
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const pollRef = useRef(null);
@@ -128,7 +131,9 @@ export default function DraftScreen({ route }) {
     );
   }
 
-  const players = freeAgents.filter((p) => filter === "ALL" || p.position === filter);
+  const players = freeAgents.filter(
+    (p) => (filter === "ALL" || p.position === filter) && playerMatches(p, query)
+  );
 
   const header = (
     <>
@@ -179,6 +184,12 @@ export default function DraftScreen({ route }) {
       {state.started ? (
         <>
           <DraftBoard teams={league.teams} order={state.order} onClockId={onClock} />
+          <SearchBar
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search by player or school"
+            style={{ marginBottom: spacing.md }}
+          />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}>
             {FILTERS.map(([key, label]) => (
               <Chip
@@ -205,7 +216,7 @@ export default function DraftScreen({ route }) {
         ListHeaderComponent={header}
         ListEmptyComponent={
           state.started ? (
-            <T.Muted>No players match this filter.</T.Muted>
+            <T.Muted>{query ? `No players match “${query}”.` : "No players match this filter."}</T.Muted>
           ) : (
             <EmptyState icon="trophy-outline" title="That's a wrap" subtitle="The draft has ended. Head to your roster to set a lineup." />
           )

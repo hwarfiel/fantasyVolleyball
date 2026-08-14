@@ -12,11 +12,13 @@ import {
   Loading,
   PositionBadge,
   ProgressBar,
+  SearchBar,
   SectionHeader,
   T,
   Tag,
 } from "../components/ui";
 import { RosterAPI, apiError } from "../api/client";
+import { playerMatches } from "../utils/search";
 import { colors, spacing, radius, positionLabel } from "../theme";
 
 const ROSTER_MAX = 13; // 4 PIN / 2 MB / 2 S / 1 L / 4 reserve
@@ -31,6 +33,7 @@ export default function RosterScreen({ route, navigation }) {
   const [mode, setMode] = useState("roster"); // roster | freeagents
   const [freeAgents, setFreeAgents] = useState([]);
   const [faFilter, setFaFilter] = useState("ALL");
+  const [faQuery, setFaQuery] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -48,9 +51,12 @@ export default function RosterScreen({ route, navigation }) {
 
   async function loadFreeAgents() {
     setMode("freeagents");
+    setFaQuery("");
     try {
+      // Full pool, so search reaches every player; the list itself is capped
+      // at render time.
       const { data } = await RosterAPI.freeAgents(leagueId);
-      setFreeAgents(data.slice(0, 100));
+      setFreeAgents(data);
     } catch (e) { Alert.alert("Error", apiError(e)); }
   }
 
@@ -86,7 +92,10 @@ export default function RosterScreen({ route, navigation }) {
 
   // --- Free agents ---
   if (mode === "freeagents") {
-    const list = freeAgents.filter((p) => faFilter === "ALL" || p.position === faFilter);
+    const matches = freeAgents.filter(
+      (p) => (faFilter === "ALL" || p.position === faFilter) && playerMatches(p, faQuery)
+    );
+    const list = matches.slice(0, 100);
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <FlatList
@@ -99,6 +108,12 @@ export default function RosterScreen({ route, navigation }) {
                 <T.H1>Add Players</T.H1>
                 <Button title="Done" variant="ghost" size="sm" fullWidth={false} onPress={() => setMode("roster")} />
               </View>
+              <SearchBar
+                value={faQuery}
+                onChangeText={setFaQuery}
+                placeholder="Search by player or school"
+                style={{ marginBottom: spacing.md }}
+              />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}>
                 {FA_FILTERS.map(([key, label]) => (
                   <Chip key={key} label={label} active={faFilter === key} onPress={() => setFaFilter(key)} color={key === "ALL" ? colors.primary : colors[key]} />
@@ -106,7 +121,16 @@ export default function RosterScreen({ route, navigation }) {
               </View>
             </>
           }
-          ListEmptyComponent={<T.Muted>No free agents match this filter.</T.Muted>}
+          ListFooterComponent={
+            matches.length > list.length ? (
+              <T.Muted style={{ textAlign: "center", marginTop: spacing.sm }}>
+                Showing {list.length} of {matches.length} — search to narrow it down.
+              </T.Muted>
+            ) : null
+          }
+          ListEmptyComponent={
+            <T.Muted>{faQuery ? `No free agents match “${faQuery}”.` : "No free agents match this filter."}</T.Muted>
+          }
           renderItem={({ item }) => (
             <PlayerRow
               player={item}
