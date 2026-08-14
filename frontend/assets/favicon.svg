@@ -7,10 +7,7 @@
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="16" fill="url(#ember)"/>
-  <g transform="translate(12,12)" stroke="#0A0E17" stroke-width="4.6" stroke-linecap="round" fill="none">
-    <circle cx="20" cy="20" r="16"/>
-    <path d="M20 4 Q 24 17 31 29"/>
-    <path d="M31 29 Q 20 22 9 29"/>
-    <path d="M9 29 Q 16 17 20 4"/>
+  <g transform="translate(15.36,15.36) scale(0.3328)" fill="#0A0E17">
+    <path d="M85.21 14.08Q72.54 1.88 54.93 0V18.08L100 43.9Q97.89 26.53 85.21 14.08ZM50 100Q75.82 100 90.85 79.34L75.35 69.95L30.28 96.01Q39.67 100 50 100ZM54.93 46.95 95.77 70.42Q99.3 63.15 100 55.63L54.93 29.58ZM9.39 79.11Q14.32 86.15 20.19 90.14L65.26 64.55L50 55.87ZM45.31 0Q37.56 0.47 30.05 3.99V55.87L45.31 46.95ZM0 50Q0 60.33 4.46 70.66L19.95 61.5V9.86Q0 24.88 0 50Z"/>
   </g>
 </svg>

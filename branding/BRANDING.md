@@ -37,20 +37,40 @@ confident restraint of a well-made tool.
 
 ## 2. Logo
 
-The mark is a **volleyball rendered as a ring plus three panel seams** — minimal,
-geometric, and recognizable at any size. It sits on a rounded "court tile" in the
-signature ember, with a near-black ball (our dark-on-bright signature).
+The mark is a **solid volleyball cut by three panel seams** — minimal, geometric,
+and recognizable at any size. It sits on a rounded "court tile" in the signature
+ember, with a near-black ball (our dark-on-bright signature).
+
+**One outline, everywhere.** The mark is the MaterialCommunityIcons `volleyball`
+outline. That is deliberate: the app draws the glyph live via `<LogoMark />`, and
+every exported asset — SVG, launcher icon, browser tab — is that same outline, so
+the logo on screen and the icon on the home screen are the same shape.
+
+**Geometry**
+
+| | |
+|---|---|
+| Tile corner radius | 21.9% of tile width (`rx 224` at 1024) |
+| Mark size | 52% of tile width, optically centred |
+| Tile fill | Ember gradient `#FF8A4D → #FF5C35 (55%) → #EE4A1A`, ~135° |
+| Mark fill | `#0A0E17` (`onPrimary` ink) — never white |
 
 **Assets** ([`branding/logo/`](logo/)):
 
 | File | Use |
 |------|-----|
 | `logomark.svg` | Primary — ember tile + mark. App tiles, avatars, headers. |
-| `logomark-plain.svg` | Tile-less mark for inline/tight spaces. Recolor via stroke. |
+| `logomark-plain.svg` | Tile-less mark for inline/tight spaces. Recolor via fill. |
 | `wordmark.svg` | Text-only "Fantasy **Volleyball**". |
 | `lockup.svg` | Horizontal mark + wordmark. Primary full logo. |
 | `app-icon.svg` | 1024×1024 store/launcher icon. |
 | `favicon.svg` | 64×64 browser tab. |
+
+**Shipped rasters** ([`frontend/assets/`](../frontend/assets/)) — `icon.png` and
+`adaptive-icon.png` (1024), `pwa-512.png`, `pwa-192.png`, `apple-touch-icon.png`
+(180), `favicon.png` (48). Regenerate them from the glyph with
+[`branding/scripts/render_icons.py`](scripts/render_icons.py) rather than editing
+by hand, so they can never drift from the coded mark.
 
 In the app the mark is a coded component — `<LogoMark />` / `<Wordmark />` /
 `<BrandLockup />` — so it renders identically on iOS, Android, and web with no
@@ -60,8 +80,8 @@ image assets.
 **Minimum size:** mark 24 px; full lockup 120 px wide.
 
 **Don't:** recolor the ember tile · stretch or rotate the mark · add shadows or
-outlines to the wordmark · place the ember tile on a busy photo without a scrim ·
-re-typeset the wordmark in another font.
+outlines to the wordmark · redraw the ball as an outline/ring · place the ember
+tile on a busy photo without a scrim · re-typeset the wordmark in another font.
 
 ---
 
