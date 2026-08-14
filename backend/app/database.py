@@ -70,6 +70,25 @@ def _ensure_column(table: str, column: str, ddl_type: str) -> None:
         conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl_type}"))
 
 
+def _prune_retired_lineup_slots() -> None:
+    """Drop lineup rows whose slot no longer exists in the template.
+
+    The roster shape can change between releases (e.g. dropping PIN4/S2 for flex
+    slots). Rows left behind would be invisible in the UI yet still hold a player
+    for that week, so they're cleared and the owner simply re-sets their lineup.
+    """
+    from . import models
+
+    insp = inspect(engine)
+    if "lineup_slots" not in insp.get_table_names():
+        return
+    placeholders = ", ".join(f":s{i}" for i in range(len(models.ALL_SLOTS)))
+    params = {f"s{i}": slot for i, slot in enumerate(models.ALL_SLOTS)}
+    with engine.begin() as conn:
+        conn.execute(text(f"DELETE FROM lineup_slots WHERE slot NOT IN ({placeholders})"), params)
+
+
 def _run_light_migrations() -> None:
     bool_false = "0" if engine.dialect.name == "sqlite" else "false"
     _ensure_column("teams", "is_co_commissioner", f"BOOLEAN NOT NULL DEFAULT {bool_false}")
+    _prune_retired_lineup_slots()

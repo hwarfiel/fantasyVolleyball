@@ -16,11 +16,20 @@ import {
   Tag,
 } from "../components/ui";
 import { RosterAPI, apiError } from "../api/client";
-import { colors, spacing, radius } from "../theme";
+import { colors, spacing, radius, positionLabel } from "../theme";
 
-const STARTER_SLOTS = ["PIN1", "PIN2", "PIN3", "PIN4", "MB1", "MB2", "S1", "S2", "LIB"];
-const SLOT_POSITION = { PIN1: "PIN", PIN2: "PIN", PIN3: "PIN", PIN4: "PIN", MB1: "MB", MB2: "MB", S1: "S", S2: "S", LIB: "L" };
-const SLOT_LABEL = { PIN1: "Pin 1", PIN2: "Pin 2", PIN3: "Pin 3", PIN4: "Pin 4", MB1: "Middle 1", MB2: "Middle 2", S1: "Setter 1", S2: "Setter 2", LIB: "Libero" };
+// Mirrors models.STARTER_SLOTS on the backend. Flex slots have no required
+// position — any player on the roster can fill them, and they score like any
+// other starter.
+const STARTER_SLOTS = ["S1", "PIN1", "PIN2", "PIN3", "MB1", "MB2", "LIB", "FLEX1", "FLEX2", "FLEX3"];
+const SLOT_POSITION = { S1: "S", PIN1: "PIN", PIN2: "PIN", PIN3: "PIN", MB1: "MB", MB2: "MB", LIB: "L" };
+const SLOT_LABEL = {
+  S1: "Setter",
+  PIN1: "Pin 1", PIN2: "Pin 2", PIN3: "Pin 3",
+  MB1: "Middle 1", MB2: "Middle 2",
+  LIB: "Libero",
+  FLEX1: "Flex 1", FLEX2: "Flex 2", FLEX3: "Flex 3",
+};
 
 // Which fantasy week is "current" — mirrors the seed anchor (season starts ~5
 // weeks ago). Users can nudge the week to plan ahead.
@@ -69,10 +78,10 @@ export default function LineupScreen({ route }) {
   const usedIds = useMemo(() => new Set(Object.values(assign)), [assign]);
 
   function eligibleFor(slot) {
-    const pos = SLOT_POSITION[slot];
+    const pos = SLOT_POSITION[slot]; // undefined for flex — everyone qualifies
     return roster
       .map((r) => r.player)
-      .filter((p) => p.position === pos && (!usedIds.has(p.id) || assign[slot] === p.id));
+      .filter((p) => (!pos || p.position === pos) && (!usedIds.has(p.id) || assign[slot] === p.id));
   }
 
   function setSlot(slot, playerId) {
@@ -129,7 +138,9 @@ export default function LineupScreen({ route }) {
             </Text>
           </View>
           <ProgressBar value={filled} max={STARTER_SLOTS.length} color={filled === STARTER_SLOTS.length ? colors.green : colors.primary} />
-          <T.Muted style={{ marginTop: spacing.sm }}>Only starters score. A slot locks when that player's real match begins.</T.Muted>
+          <T.Muted style={{ marginTop: spacing.sm }}>
+            Only these {STARTER_SLOTS.length} score — your 5 bench players never do. A slot locks when that player's real match begins.
+          </T.Muted>
         </Card>
 
         {emptyOpen > 0 ? (
@@ -149,7 +160,7 @@ export default function LineupScreen({ route }) {
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.sm }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                   <Text style={{ color: colors.textMuted, fontWeight: "800", fontSize: 12, letterSpacing: 0.5 }}>{SLOT_LABEL[slot]}</Text>
-                  <PositionBadge position={pos} />
+                  {pos ? <PositionBadge position={pos} /> : <Tag label="Any position" color={colors.accent} />}
                 </View>
                 {locked ? <Tag label="Locked" color={colors.amber} icon="lock-closed" iconSet="ion" /> : null}
               </View>
@@ -161,6 +172,8 @@ export default function LineupScreen({ route }) {
                     <Text style={{ color: colors.text, fontWeight: "700" }} numberOfLines={1}>{current.name}</Text>
                     <Text style={{ color: colors.textMuted, fontSize: 12 }}>{current.real_team}</Text>
                   </View>
+                  {/* Flex says nothing about position, so show the player's own. */}
+                  {pos ? null : <PositionBadge position={current.position} />}
                 </View>
               ) : (
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: locked ? 0 : spacing.sm }}>
@@ -173,7 +186,9 @@ export default function LineupScreen({ route }) {
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
                   {eligible.length === 0 ? (
                     <Text style={{ color: colors.textDim, fontSize: 12, paddingVertical: spacing.sm }}>
-                      No eligible {SLOT_LABEL[slot].toLowerCase()} on your roster.
+                      {pos
+                        ? `No eligible ${positionLabel[pos].toLowerCase()} on your roster.`
+                        : "Every player on your roster is already in the lineup."}
                     </Text>
                   ) : (
                     eligible.map((p) => (

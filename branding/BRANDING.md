@@ -192,7 +192,7 @@ Design choices are deliberate nudges. Each principle below maps to real screens.
 | **Von Restorff (isolation)** | Exactly one filled ember CTA per screen; everything else is tonal/ghost. | Every screen |
 | **Hick's Law** | Fewer choices, grouped and prioritized; advanced options hidden until needed. | Create League |
 | **Fitts's Law** | Big targets; primary actions full-width and in a sticky, thumb-reachable footer. | Create League, Lineup |
-| **Goal-gradient / Zeigarnik** | Progress bars + "X of 9 set", "N of 13 filled" pull users to finish. | Roster, Lineup, Signup |
+| **Goal-gradient / Zeigarnik** | Progress bars + "X of 10 set", "N of 15 filled" pull users to finish. | Roster, Lineup, Signup |
 | **Endowed progress** | Signup opens on Step 1 of 2 with the bar already partly filled. | Signup |
 | **Loss aversion** | "Empty slots score zero." "Points left on the table." | Roster, Lineup |
 | **Scarcity / urgency** | Draft countdown reddens under 20s; "N spots left" before a draft. | Draft, League Detail |

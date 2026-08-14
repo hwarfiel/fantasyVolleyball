@@ -15,7 +15,7 @@ from ..deps import get_current_user
 router = APIRouter(prefix="/leagues/{league_id}/draft", tags=["draft"])
 
 PICK_SECONDS = 120  # auto-pick after two minutes, per spec
-ROSTER_SIZE = len(models.ALL_SLOTS)  # 13 rounds
+ROSTER_SIZE = len(models.ALL_SLOTS)  # one round per roster spot (15)
 
 
 def _naive_now() -> datetime:

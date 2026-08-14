@@ -39,9 +39,11 @@ LAST_NAMES = [
     "Quinn", "Reyes", "Silva", "Torres", "Uddin", "Vega", "Walker", "Yamada",
 ]
 
-# Positions per team: 4 pins, 2 middles, 2 setters, 1 libero, plus depth.
+# Players generated per real team. The pool has to outlast a full draft — an
+# 8-team league now takes 15 rounds (120 players) off a 8-team seed set — so each
+# real team carries starters plus depth at every position.
 POSITION_PLAN = (
-    [models.POS_PIN] * 5 + [models.POS_MB] * 3 + [models.POS_S] * 2 + [models.POS_L] * 2
+    [models.POS_PIN] * 6 + [models.POS_MB] * 4 + [models.POS_S] * 3 + [models.POS_L] * 3
 )
 
 SEASON_WEEKS = 10

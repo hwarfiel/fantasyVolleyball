@@ -50,15 +50,18 @@ POS_S = "S"       # setter
 POS_L = "L"       # libero
 POSITIONS = {POS_PIN, POS_MB, POS_S, POS_L}
 
-# Starting-lineup slot template: 4 pins, 2 MB, 2 setters, 1 libero, 4 reserve.
-STARTER_SLOTS = ["PIN1", "PIN2", "PIN3", "PIN4", "MB1", "MB2", "S1", "S2", "LIB"]
-BENCH_SLOTS = ["BENCH1", "BENCH2", "BENCH3", "BENCH4"]
+# Starting-lineup slot template: 1 setter, 3 pins, 2 MBs, 1 libero, 3 flex, 5 bench.
+# Flex slots take any position; every starter slot (flex included) scores, bench
+# never does. Both scoring types read the same template.
+STARTER_SLOTS = ["S1", "PIN1", "PIN2", "PIN3", "MB1", "MB2", "LIB", "FLEX1", "FLEX2", "FLEX3"]
+FLEX_SLOTS = ["FLEX1", "FLEX2", "FLEX3"]
+BENCH_SLOTS = ["BENCH1", "BENCH2", "BENCH3", "BENCH4", "BENCH5"]
 ALL_SLOTS = STARTER_SLOTS + BENCH_SLOTS
 
-SLOT_POSITION = {  # which player position a starter slot accepts
-    "PIN1": POS_PIN, "PIN2": POS_PIN, "PIN3": POS_PIN, "PIN4": POS_PIN,
+SLOT_POSITION = {  # which player position a starter slot accepts; flex/bench: any
+    "S1": POS_S,
+    "PIN1": POS_PIN, "PIN2": POS_PIN, "PIN3": POS_PIN,
     "MB1": POS_MB, "MB2": POS_MB,
-    "S1": POS_S, "S2": POS_S,
     "LIB": POS_L,
 }
 
