@@ -7,11 +7,9 @@
     </linearGradient>
   </defs>
   <rect x="0" y="0" width="120" height="120" rx="34" fill="url(#ember)"/>
-  <!-- Volleyball mark: ring + three panel seams (curved triangle) -->
-  <g transform="translate(10,10)" stroke="#0A0E17" stroke-width="7" stroke-linecap="round" fill="none">
-    <circle cx="50" cy="50" r="40"/>
-    <path d="M50 10 Q 60 42 78 72"/>
-    <path d="M78 72 Q 50 56 22 72"/>
-    <path d="M22 72 Q 40 42 50 10"/>
+  <!-- Volleyball mark: solid ball split by three panel seams. Matches the
+       MaterialCommunityIcons "volleyball" glyph the app's <LogoMark /> renders. -->
+  <g transform="translate(28.8,28.8) scale(0.624)" fill="#0A0E17">
+    <path d="M85.21 14.08Q72.54 1.88 54.93 0V18.08L100 43.9Q97.89 26.53 85.21 14.08ZM50 100Q75.82 100 90.85 79.34L75.35 69.95L30.28 96.01Q39.67 100 50 100ZM54.93 46.95 95.77 70.42Q99.3 63.15 100 55.63L54.93 29.58ZM9.39 79.11Q14.32 86.15 20.19 90.14L65.26 64.55L50 55.87ZM45.31 0Q37.56 0.47 30.05 3.99V55.87L45.31 46.95ZM0 50Q0 60.33 4.46 70.66L19.95 61.5V9.86Q0 24.88 0 50Z"/>
   </g>
 </svg>

@@ -89,7 +89,8 @@
     background: linear-gradient(135deg, var(--ember-hi), var(--ember) 55%, var(--ember-lo));
     box-shadow: 0 6px 20px rgba(255,92,53,0.35);
   }
-  .seams { fill: none; stroke: var(--ink-on-ember); stroke-linecap: round; }
+  .mark { color: var(--ink-on-ember); }
+  .mark use { fill: currentColor; }
 
   /* --- Hero --- */
   .hero { padding: 76px 0 60px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; }
@@ -112,9 +113,11 @@
   .mark-stage .glow { position: absolute; inset: 8%; border-radius: 32%; background: radial-gradient(circle, rgba(255,92,53,0.30), transparent 70%); filter: blur(24px); }
   .mark-stage .tile { width: 100%; height: 100%; }
 
-  .hero-seam { stroke-dasharray: 300; stroke-dashoffset: 300; animation: draw 1.4s .2s cubic-bezier(.4,0,.2,1) forwards; }
-  .hero-ring { stroke-dasharray: 760; stroke-dashoffset: 760; animation: draw 1.5s cubic-bezier(.4,0,.2,1) forwards; }
-  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .hero-mark { transform-origin: 50% 50%; animation: serve 900ms cubic-bezier(.16,1,.3,1) both; }
+  @keyframes serve {
+    from { opacity: 0; transform: scale(.72) rotate(-28deg); }
+    to   { opacity: 1; transform: scale(1) rotate(0); }
+  }
 
   /* --- Scoreboard strip --- */
   .board {
@@ -233,15 +236,23 @@
 
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
-    .hero-seam, .hero-ring { stroke-dashoffset: 0; }
+    .hero-mark { opacity: 1; transform: none; }
   }
 </style>
+
+<!-- The mark, defined once and referenced with <use>. Same outline as
+     MaterialCommunityIcons "volleyball", which the app's <LogoMark /> renders. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="vb-mark" viewBox="0 0 100 100">
+    <path d="M85.21 14.08Q72.54 1.88 54.93 0V18.08L100 43.9Q97.89 26.53 85.21 14.08ZM50 100Q75.82 100 90.85 79.34L75.35 69.95L30.28 96.01Q39.67 100 50 100ZM54.93 46.95 95.77 70.42Q99.3 63.15 100 55.63L54.93 29.58ZM9.39 79.11Q14.32 86.15 20.19 90.14L65.26 64.55L50 55.87ZM45.31 0Q37.56 0.47 30.05 3.99V55.87L45.31 46.95ZM0 50Q0 60.33 4.46 70.66L19.95 61.5V9.86Q0 24.88 0 50Z"/>
+  </symbol>
+</svg>
 
 <div class="topbar">
   <div class="wrap row">
     <span class="brand-mini">
       <span class="tile" style="width:30px;height:30px" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 100 100"><g class="seams" stroke-width="7"><circle cx="50" cy="50" r="40"/><path d="M50 10 Q 60 42 78 72"/><path d="M78 72 Q 50 56 22 72"/><path d="M22 72 Q 40 42 50 10"/></g></svg>
+        <svg class="mark" width="16" height="16"><use href="#vb-mark"/></svg>
       </span>
       <span class="name">Fantasy<span class="v"> Volleyball</span></span>
     </span>
@@ -269,14 +280,7 @@
       <div class="mark-stage">
         <div class="glow" aria-hidden="true"></div>
         <div class="tile" role="img" aria-label="Fantasy Volleyball logomark">
-          <svg width="62%" height="62%" viewBox="0 0 100 100">
-            <g class="seams" stroke-width="6.5">
-              <circle class="hero-ring" cx="50" cy="50" r="40"/>
-              <path class="hero-seam" d="M50 10 Q 60 42 78 72"/>
-              <path class="hero-seam" d="M78 72 Q 50 56 22 72"/>
-              <path class="hero-seam" d="M22 72 Q 40 42 50 10"/>
-            </g>
-          </svg>
+          <svg class="mark hero-mark" width="52%" height="52%"><use href="#vb-mark"/></svg>
         </div>
       </div>
     </div>
@@ -311,13 +315,13 @@
     <div class="sec-head">
       <span class="eyebrow">Identity</span>
       <h2>The mark</h2>
-      <p>A volleyball drawn as a ring plus three panel seams — geometric, minimal, recognizable at any size. It sits on a rounded "court tile" in ember, with a near-black ball: our dark-on-bright signature.</p>
+      <p>A solid volleyball cut by three panel seams — geometric, minimal, recognizable at any size. It sits on a rounded "court tile" in ember, with a near-black ball: our dark-on-bright signature. One outline everywhere: the same shape the app renders, the launcher icon, and the browser tab.</p>
     </div>
     <div class="grid logos">
       <div class="logo-cell">
         <div class="logo-stage">
           <span class="tile clearspace" style="width:96px;height:96px" aria-hidden="true">
-            <svg width="60" height="60" viewBox="0 0 100 100"><g class="seams" stroke-width="6.5"><circle cx="50" cy="50" r="40"/><path d="M50 10 Q 60 42 78 72"/><path d="M78 72 Q 50 56 22 72"/><path d="M22 72 Q 40 42 50 10"/></g></svg>
+            <svg class="mark" width="50" height="50"><use href="#vb-mark"/></svg>
           </span>
         </div>
         <div class="logo-cap"><b>Logomark</b> · with clear space (½ tile height)</div>
@@ -325,7 +329,7 @@
       <div class="logo-cell">
         <div class="logo-stage inv">
           <span style="display:grid;place-items:center">
-            <svg width="70" height="70" viewBox="0 0 100 100"><g fill="none" stroke="#FF5C35" stroke-width="7" stroke-linecap="round"><circle cx="50" cy="50" r="40"/><path d="M50 10 Q 60 42 78 72"/><path d="M78 72 Q 50 56 22 72"/><path d="M22 72 Q 40 42 50 10"/></g></svg>
+            <svg class="mark" width="70" height="70" style="color:#FF5C35"><use href="#vb-mark"/></svg>
           </span>
         </div>
         <div class="logo-cap"><b>Tile-less mark</b> · inline / tight spaces, recolored</div>
@@ -338,7 +342,7 @@
         <div class="logo-stage">
           <span style="display:flex;align-items:center;gap:14px">
             <span class="tile" style="width:52px;height:52px" aria-hidden="true">
-              <svg width="33" height="33" viewBox="0 0 100 100"><g class="seams" stroke-width="7"><circle cx="50" cy="50" r="40"/><path d="M50 10 Q 60 42 78 72"/><path d="M78 72 Q 50 56 22 72"/><path d="M22 72 Q 40 42 50 10"/></g></svg>
+              <svg class="mark" width="27" height="27"><use href="#vb-mark"/></svg>
             </span>
             <span class="wordmark" style="font-size:24px">Fantasy<span class="v"> Volleyball</span></span>
           </span>
