@@ -285,6 +285,43 @@ export function Field({ label, error, helper, icon, iconSet = "ion", right, styl
   );
 }
 
+// --- Search bar ------------------------------------------------------------
+export function SearchBar({ value, onChangeText, placeholder = "Search…", style, ...props }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View
+      style={[
+        styles.inputWrap,
+        {
+          borderColor: focused ? colors.primary : colors.border,
+          backgroundColor: focused ? colors.cardHi : colors.cardAlt,
+        },
+        style,
+      ]}
+    >
+      <Icon name="search" size={17} color={focused ? colors.primary : colors.textDim} />
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textDim}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[styles.input, { paddingVertical: 10 }]}
+        {...props}
+      />
+      {value ? (
+        <Pressable onPress={() => onChangeText("")} hitSlop={10}>
+          <Icon name="close-circle" size={18} color={colors.textDim} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 // --- Segmented control / chips ---------------------------------------------
 export function Segmented({ options, value, onChange, style }) {
   // options: [{ key, label }] or [key, label] tuples
