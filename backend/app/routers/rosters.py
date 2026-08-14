@@ -79,7 +79,8 @@ def set_lineup(
 
     Rules enforced:
       - every player must be on your roster
-      - a starter slot only accepts a player whose position matches the slot
+      - a position-locked starter slot only accepts that position; flex and
+        bench slots take anyone
       - a player already locked (their real game started) cannot be moved
     """
     league = db.get(models.League, league_id)
@@ -170,7 +171,7 @@ def add_drop(
         )
         if taken:
             raise HTTPException(status_code=400, detail="Player is already on a roster in this league")
-        # roster size cap: 13 (9 starters + 4 reserve)
+        # roster size cap: 15 (10 starters incl. 3 flex + 5 bench)
         if len(team.roster_players) >= len(models.ALL_SLOTS):
             raise HTTPException(status_code=400, detail="Roster is full; drop a player first")
         db.add(models.RosterPlayer(league_id=league_id, team_id=team.id, player_id=payload.add_player_id))

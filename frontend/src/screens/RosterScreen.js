@@ -21,8 +21,10 @@ import { RosterAPI, apiError } from "../api/client";
 import { playerMatches } from "../utils/search";
 import { colors, spacing, radius, positionLabel } from "../theme";
 
-const ROSTER_MAX = 13; // 4 PIN / 2 MB / 2 S / 1 L / 4 reserve
-const STARTER_NEED = { PIN: 4, MB: 2, S: 2, L: 1 };
+// Mirrors models.ALL_SLOTS: 1 S / 3 PIN / 2 MB / 1 L / 3 flex starters + 5 bench.
+const ROSTER_MAX = 15;
+const STARTER_COUNT = 10;
+const STARTER_NEED = { PIN: 3, MB: 2, S: 1, L: 1 }; // position-locked slots; flex takes anyone
 const GROUP_ORDER = ["PIN", "MB", "S", "L"];
 const FA_FILTERS = [["ALL", "All"], ["PIN", "Pins"], ["MB", "Middles"], ["S", "Setters"], ["L", "Liberos"]];
 
@@ -152,7 +154,9 @@ export default function RosterScreen({ route, navigation }) {
   const missing = GROUP_ORDER
     .map((pos) => ({ pos, short: (STARTER_NEED[pos] || 0) - (counts[pos] || 0) }))
     .filter((x) => x.short > 0);
-  const canStart = missing.length === 0;
+  // Beyond the position-locked slots, the three flex spots just need bodies.
+  const flexShort = Math.max(0, STARTER_COUNT - roster.length - missing.reduce((s, m) => s + m.short, 0));
+  const canStart = missing.length === 0 && flexShort === 0;
   const grouped = GROUP_ORDER
     .map((pos) => ({ pos, items: roster.filter((r) => r.player.position === pos) }))
     .filter((g) => g.items.length > 0);
@@ -178,7 +182,10 @@ export default function RosterScreen({ route, navigation }) {
           title="You can't field a full starting lineup"
           action={<Button title="Add Players" icon="add" size="sm" onPress={loadFreeAgents} />}
         >
-          {`Still need ${missing.map((m) => `${m.short} ${positionLabel[m.pos].toLowerCase()}${m.short > 1 ? "s" : ""}`).join(", ")}. Empty starter slots score zero.`}
+          {`Still need ${[
+            ...missing.map((m) => `${m.short} ${positionLabel[m.pos].toLowerCase()}${m.short > 1 ? "s" : ""}`),
+            ...(flexShort ? [`${flexShort} more for flex`] : []),
+          ].join(", ")}. Empty starter slots score zero.`}
         </Callout>
       ) : null}
 

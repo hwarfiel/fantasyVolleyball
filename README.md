@@ -175,7 +175,7 @@ frontend/
 - ✅ Create/join public & private (passcode) leagues; league admin controls
 - ✅ Configurable scoring (points **or** 5-category), **locked once the league starts**
 - ✅ Snake draft — admin sets/randomizes order, 2-min clock, auto-pick on timeout
-- ✅ Rosters: 4 pins / 2 middles / 2 setters / 1 libero / 4 reserve (reserves don't score)
+- ✅ Rosters: 1 setter / 3 pins / 2 middles / 1 libero / 3 flex (any position) + 5 bench (bench doesn't score)
 - ✅ Weekly lineups with per-player locking when their real match starts
 - ✅ Add/drop free agents, trades between teams
 - ✅ Weekly matchups, standings, playoff bracket, weekly leaderboard

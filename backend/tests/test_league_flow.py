@@ -141,3 +141,35 @@ def test_add_drop_and_lineup(client, db_session):
         json={"week": 9, "assignments": {"S1": pins[0]["id"]}},
     )
     assert bad.status_code == 400
+
+
+def test_lineup_shape_and_flex_slots(client, db_session):
+    """10 starters (3 of them flex, taking any position) + 5 bench."""
+    _, TestingSessionLocal = db_session
+    _seed_players(TestingSessionLocal)
+    admin = register(client, email="flex@example.com")
+    league = client.post(
+        "/leagues", headers=admin,
+        json={"name": "Flex", "pro_league": "MLV", "team_name": "T"},
+    ).json()
+    lid = league["id"]
+
+    assert models.STARTER_SLOTS.count("FLEX1") == 1
+    assert len(models.STARTER_SLOTS) == 10
+    assert len(models.BENCH_SLOTS) == 5
+
+    # A libero fits no position-locked slot except LIB — flex must still take them.
+    liberos = client.get(f"/leagues/{lid}/roster/free-agents?position=L", headers=admin).json()
+    assert len(liberos) >= 2
+    starter, flexed = liberos[0], liberos[1]
+    for p in (starter, flexed):
+        client.post(f"/leagues/{lid}/roster/add-drop", headers=admin, json={"add_player_id": p["id"]})
+
+    resp = client.put(
+        f"/leagues/{lid}/roster/lineup", headers=admin,
+        json={"week": 9, "assignments": {"LIB": starter["id"], "FLEX1": flexed["id"]}},
+    )
+    assert resp.status_code == 200, resp.text
+    slots = {row["slot"]: row for row in resp.json()}
+    assert slots["FLEX1"]["player_id"] == flexed["id"]
+    assert set(slots) == set(models.ALL_SLOTS)  # retired slots are gone

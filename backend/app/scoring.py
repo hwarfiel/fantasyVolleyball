@@ -9,8 +9,9 @@ Two structures are supported, matching the product spec:
                     (kills, aces, assists, digs, blocks). In a head-to-head
                     matchup, whoever wins the most categories wins the week.
 
-Only starters (non-bench lineup slots) contribute to scoring. Reserve players
-never count, per the spec.
+Both structures score the same set of players: the ten starters — setter, three
+pins, two middles, libero and three flex — as defined by
+``models.STARTER_SLOTS``. Bench players never count.
 """
 from __future__ import annotations
 

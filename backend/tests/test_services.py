@@ -110,3 +110,38 @@ def test_bench_players_do_not_score(db):
 
     res = services.score_team(db, team, 1)
     assert res.points == 0.0
+
+
+@pytest.mark.parametrize("scoring_type", [models.SCORING_POINTS, models.SCORING_CATEGORIES])
+def test_flex_starters_score_in_both_scoring_types(db, scoring_type):
+    """A flex slot scores like any other starter, whatever the position."""
+    user = models.User(email=f"f-{scoring_type}@x.com", hashed_password="x", display_name="F")
+    db.add(user)
+    db.flush()
+    league = models.League(
+        name=f"L-{scoring_type}", admin_id=user.id, pro_league=models.LEAGUE_MLV,
+        season_year=2026, scoring_type=scoring_type,
+    )
+    db.add(league)
+    db.flush()
+    db.add(models.ScoringSettings(league_id=league.id))
+    team = models.Team(league_id=league.id, owner_id=user.id, name="T")
+    db.add(team)
+    db.flush()
+
+    match = models.RealMatch(external_id=f"m-{scoring_type}", pro_league=models.LEAGUE_MLV, season_year=2026,
+                             week=1, home_team="Team A", away_team="Team B",
+                             start_time=datetime.now(), status=models.MATCH_FINAL)
+    db.add(match)
+    db.flush()
+
+    # A libero in a flex slot — no position-locked slot would take them here.
+    flexed = _mk_player(db, f"Flexed {scoring_type}", models.POS_L)
+    db.add(models.PlayerGameStat(match_id=match.id, player_id=flexed.id, digs=10))
+    db.add(models.RosterPlayer(league_id=league.id, team_id=team.id, player_id=flexed.id))
+    db.add(models.LineupSlot(team_id=team.id, player_id=flexed.id, week=1, slot="FLEX1"))
+    db.commit()
+
+    res = services.score_team(db, team, 1)
+    assert res.points > 0.0            # points leagues count it
+    assert res.categories.digs == 10   # category leagues count it too
